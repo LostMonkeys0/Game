@@ -78,12 +78,18 @@ O_BUNKER.name = "Bunker_Paredes_Suelos"; O_LUCES0.name = "Bunker_PanelesLuz"; O_
 O_LAB.name = "Laberinto_Paredes_Suelos"; O_DECO.name = "Laberinto_Decoracion"; O_LUCES1.name = "Laberinto_PanelesLuz"
 O_TECHO1.name = "Laberinto_Techo"
 
+# --- puntos de aparicion (Unity los busca por nombre)
+puntos = []
+for nombre, pos in (("Spawn_Jugador", (*centro(7, 7), 0.05)),                 # START del laberinto, bajo la escotilla
+                    ("Spawn_Monstruo", (*centro(COL_A, FILA_CHASE), 0.05))):  # pasillo de las cloacas
+    e = bpy.data.objects.new(nombre, None); e.location = pos; C_LAB.objects.link(e); puntos.append(e)
+
 scene.render.engine = 'BLENDER_EEVEE'
 bpy.ops.object.select_all(action='DESELECT')
-for o in mallas: o.select_set(True)
+for o in mallas + puntos: o.select_set(True)
 bpy.context.view_layer.objects.active = mallas[0]
 bpy.ops.export_scene.fbx(filepath=os.path.join(U, "Mapa_Bunker.fbx"), use_selection=True,
-                         object_types={'MESH'}, apply_scale_options='FBX_SCALE_ALL', apply_unit_scale=True,
+                         object_types={'MESH', 'EMPTY'}, apply_scale_options='FBX_SCALE_ALL', apply_unit_scale=True,
                          bake_space_transform=True, mesh_smooth_type='FACE', path_mode='COPY', embed_textures=True)
 bpy.ops.export_scene.gltf(filepath=os.path.join(U, "Mapa_Bunker.glb"), use_selection=True, export_lights=False)
 # luces aparte (por si quieres usarlas; en Unity conviene hornear la iluminacion)
