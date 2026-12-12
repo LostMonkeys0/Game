@@ -55,7 +55,7 @@ public static class ConfigurarQuest
         Debug.Log("GORILA Paso2 listo");
     }
 
-    // Crea el APK para las Quest en Builds/GorilaVR.apk
+    // Crea el APK para las Quest en Builds/LostMonkeys.apk
     [MenuItem("Gorila VR/Crear APK para Quest")]
     public static void CrearAPK()
     {
@@ -63,7 +63,7 @@ public static class ConfigurarQuest
         var r = BuildPipeline.BuildPlayer(new BuildPlayerOptions
         {
             scenes = escenas,
-            locationPathName = "Builds/GorilaVR.apk",
+            locationPathName = "Builds/LostMonkeys.apk",
             target = BuildTarget.Android,
             targetGroup = BuildTargetGroup.Android,
             options = BuildOptions.None
@@ -123,8 +123,9 @@ public static class ConfigurarQuest
     static void ConfigurarAndroid()
     {
         var android = NamedBuildTarget.Android;
-        PlayerSettings.productName = "Gorila VR";
-        PlayerSettings.SetApplicationIdentifier(android, "com.lostmonkeys.gorilavr");
+        PlayerSettings.productName = "LostMonkeys";
+        PlayerSettings.companyName = "LostMonkeys";
+        PlayerSettings.SetApplicationIdentifier(android, "com.lostmonkeys.lostmonkeys");
         PlayerSettings.SetScriptingBackend(android, ScriptingImplementation.IL2CPP);
         PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
         PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel32;

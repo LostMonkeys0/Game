@@ -1,4 +1,4 @@
-# Gorila: búnker y laberinto
+# LostMonkeys
 
 Un gorila low-poly, su versión monstruo y un mapa (búnker y laberinto) con una persecución en primera persona estilo VR. Todo se genera con scripts de Python para Blender 5.3 y está preparado para pasarlo a Unity.
 
