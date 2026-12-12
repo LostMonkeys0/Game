@@ -55,6 +55,25 @@ public static class ConfigurarQuest
         Debug.Log("GORILA Paso2 listo");
     }
 
+    // Crea el APK para las Quest en Builds/GorilaVR.apk
+    [MenuItem("Gorila VR/Crear APK para Quest")]
+    public static void CrearAPK()
+    {
+        var escenas = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray();
+        var r = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+        {
+            scenes = escenas,
+            locationPathName = "Builds/GorilaVR.apk",
+            target = BuildTarget.Android,
+            targetGroup = BuildTargetGroup.Android,
+            options = BuildOptions.None
+        });
+        Debug.Log("GORILA APK: " + r.summary.result + " errores=" + r.summary.totalErrors +
+                  " tamano=" + (r.summary.totalSize / (1024 * 1024)) + " MB");
+        if (Application.isBatchMode && r.summary.result != UnityEditor.Build.Reporting.BuildResult.Succeeded)
+            EditorApplication.Exit(1);
+    }
+
     static void ImportarStarterAssets()
     {
         var muestra = Sample.FindByPackage("com.unity.xr.interaction.toolkit", null)

@@ -22,3 +22,6 @@ prueba_*.png
 Thumbs.db
 desktop.ini
 .DS_Store
+
+# APK compilados
+Builds/
