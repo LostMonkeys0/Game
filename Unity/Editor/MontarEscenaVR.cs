@@ -97,7 +97,7 @@ public static class MontarEscenaVR
         foreach (var t in rig.GetComponentsInChildren<Transform>(true))
             if (t != rig.transform && t.name.Contains("Locomotion")) t.gameObject.SetActive(false);
 
-        rig.layer = CAPA_JUGADOR;
+        foreach (var t in rig.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = CAPA_JUGADOR;   // ni el cuerpo ni los mandos cuentan como suelo
         var cuerpo = rig.AddComponent<Rigidbody>(); cuerpo.mass = 1f;
         var col = rig.AddComponent<SphereCollider>(); col.radius = 0.25f; col.center = new Vector3(0f, 0.25f, 0f);
 
