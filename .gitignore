@@ -1,0 +1,24 @@
+# Copias de seguridad automaticas de Blender
+*.blend1
+*.blend2
+
+# Imagenes de prueba temporales
+prueba_*.png
+
+# Unity (si metes aqui el proyecto de Unity)
+[Ll]ibrary/
+[Tt]emp/
+[Oo]bj/
+[Bb]uild/
+[Bb]uilds/
+[Ll]ogs/
+[Uu]ser[Ss]ettings/
+*.csproj
+*.sln
+*.suo
+*.user
+
+# Sistema
+Thumbs.db
+desktop.ini
+.DS_Store
