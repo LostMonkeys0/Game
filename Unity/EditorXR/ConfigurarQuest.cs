@@ -52,6 +52,7 @@ public static class ConfigurarQuest
     public static void Paso2()
     {
         MontarEscenaVR.Montar();
+        MontarNiveles.Montar();
         Debug.Log("GORILA Paso2 listo");
     }
 

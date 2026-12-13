@@ -103,7 +103,14 @@ public class MovimientoBrazosVR : MonoBehaviour
 
             if (!m.apoyada)
             {
-                if (Tocar(pos, out m.normal)) { m.apoyada = true; m.separacion = 0f; }
+                if (Tocar(pos, out m.normal))
+                {
+                    m.apoyada = true; m.separacion = 0f;
+                    // el golpe de la mano hace ruido: cuanto más fuerte, más lejos lo oyen los monstruos
+                    float fuerza = m.VelocidadMedia().magnitude;
+                    Ruido.Emitir(pos, Mathf.Clamp(3f + fuerza * 4f, 3f, 16f));
+                    Sonidos.Reproducir(Sonidos.Paso, pos, Mathf.Clamp(0.15f + fuerza * 0.12f, 0.15f, 0.6f), 1.7f, 10f);
+                }
             }
             else
             {

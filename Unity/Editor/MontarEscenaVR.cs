@@ -19,7 +19,7 @@ using Unity.AI.Navigation;
 
 public static class MontarEscenaVR
 {
-    const int CAPA_JUGADOR = 2;   // "Ignore Raycast": el cuerpo del jugador no cuenta como suelo para las manos
+    public const int CAPA_JUGADOR = 2;   // "Ignore Raycast": el cuerpo del jugador no cuenta como suelo para las manos
 
     static readonly string[] LOOPS = { "Idle", "Caminar", "Correr" };
 
@@ -50,17 +50,7 @@ public static class MontarEscenaVR
         AjustarModelo(monstruoRuta, colisiones: false, animado: true);
 
         // ---------- 2. animator del monstruo
-        string ctrlRuta = carpeta + "/Monstruo.controller";
-        AssetDatabase.DeleteAsset(ctrlRuta);
-        var ctrl = AnimatorController.CreateAnimatorControllerAtPath(ctrlRuta);
-        var maquina = ctrl.layers[0].stateMachine;
-        foreach (var clip in AssetDatabase.LoadAllAssetsAtPath(monstruoRuta).OfType<AnimationClip>()
-                     .Where(c => !c.name.StartsWith("__preview__")))
-        {
-            var estado = maquina.AddState(clip.name);
-            estado.motion = clip;
-            if (clip.name == "Idle") maquina.defaultState = estado;
-        }
+        var ctrl = CrearAnimator(monstruoRuta, carpeta);
 
         // ---------- 3. escena
         var escena = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
@@ -88,34 +78,7 @@ public static class MontarEscenaVR
 #endif
 
         // ---------- jugador VR
-        var rig = (GameObject)PrefabUtility.InstantiatePrefab(xrPrefab);
-        PrefabUtility.UnpackPrefabInstance(rig, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
-        rig.name = "Jugador VR";
-        if (spawnJugador) rig.transform.SetPositionAndRotation(spawnJugador.position, Quaternion.identity);
-        // quitar la locomocion de serie (joystick/teletransporte): aqui te mueves con los brazos
-        foreach (var cc in rig.GetComponentsInChildren<CharacterController>(true)) cc.enabled = false;
-        foreach (var t in rig.GetComponentsInChildren<Transform>(true))
-            if (t != rig.transform && t.name.Contains("Locomotion")) t.gameObject.SetActive(false);
-
-        foreach (var t in rig.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = CAPA_JUGADOR;   // ni el cuerpo ni los mandos cuentan como suelo
-        var cuerpo = rig.AddComponent<Rigidbody>(); cuerpo.mass = 1f;
-        var col = rig.AddComponent<SphereCollider>(); col.radius = 0.25f; col.center = new Vector3(0f, 0.25f, 0f);
-
-        Camera cam = rig.GetComponentInChildren<Camera>(true);
-        if (cam) { cam.nearClipPlane = 0.05f; cam.tag = "MainCamera"; }
-        Transform izq = BuscarMando(rig.transform, "Left"), der = BuscarMando(rig.transform, "Right");
-
-        var mov = rig.AddComponent<MovimientoBrazosVR>();
-        mov.cabeza = cam ? cam.transform : null;
-        mov.mandoIzquierdo = izq; mov.mandoDerecho = der;
-        mov.capasSuelo = ~(1 << CAPA_JUGADOR);
-
-        // manos de gorila en los mandos
-        var manos = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(manosRuta));
-        PrefabUtility.UnpackPrefabInstance(manos, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
-        PonerMano(BuscarHijo(manos.transform, "Mano_L"), izq);
-        PonerMano(BuscarHijo(manos.transform, "Mano_R"), der);
-        Object.DestroyImmediate(manos);
+        var rig = CrearJugador(xrPrefab, manosRuta, spawnJugador ? spawnJugador.position : Vector3.zero, out var izq, out var der);
 
         // ---------- monstruo
         var monstruo = new GameObject("Monstruo");
@@ -133,7 +96,7 @@ public static class MontarEscenaVR
         // ---------- guardar
         string escenaRuta = carpeta + "/EscenaVR.unity";
         EditorSceneManager.SaveScene(escena, escenaRuta);
-        EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(escenaRuta, true) };
+        AgregarEscena(escenaRuta, false);
         AssetDatabase.SaveAssets();
         Selection.activeGameObject = rig;
 
@@ -146,8 +109,68 @@ public static class MontarEscenaVR
         Aviso("Escena creada: " + escenaRuta + (faltan.Length > 0 ? "\n\nRevisa:" + faltan : "\n\nConecta las Quest y pulsa Play."));
     }
 
+    /// Añade la escena a Build Settings (primera = la que arranca el juego).
+    public static void AgregarEscena(string ruta, bool primera)
+    {
+        var lista = EditorBuildSettings.scenes.Where(s => s.path != ruta).ToList();
+        var nueva = new EditorBuildSettingsScene(ruta, true);
+        if (primera) lista.Insert(0, nueva); else lista.Add(nueva);
+        EditorBuildSettings.scenes = lista.ToArray();
+    }
+
+    public static AnimatorController CrearAnimator(string monstruoRuta, string carpeta)
+    {
+        string ctrlRuta = carpeta + "/Monstruo.controller";
+        AssetDatabase.DeleteAsset(ctrlRuta);
+        var ctrl = AnimatorController.CreateAnimatorControllerAtPath(ctrlRuta);
+        var maquina = ctrl.layers[0].stateMachine;
+        foreach (var clip in AssetDatabase.LoadAllAssetsAtPath(monstruoRuta).OfType<AnimationClip>()
+                     .Where(c => !c.name.StartsWith("__preview__")))
+        {
+            var estado = maquina.AddState(clip.name);
+            estado.motion = clip;
+            if (clip.name == "Idle") maquina.defaultState = estado;
+        }
+        return ctrl;
+    }
+
+    /// Jugador VR: XR Origin sin locomoción de serie + cuerpo físico + movimiento con los brazos + manos de gorila.
+    public static GameObject CrearJugador(GameObject xrPrefab, string manosRuta, Vector3 posicion, out Transform izq, out Transform der)
+    {
+        var rig = (GameObject)PrefabUtility.InstantiatePrefab(xrPrefab);
+        PrefabUtility.UnpackPrefabInstance(rig, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
+        rig.name = "Jugador VR";
+        rig.transform.SetPositionAndRotation(posicion, Quaternion.identity);
+        // quitar la locomocion de serie (joystick/teletransporte): aqui te mueves con los brazos
+        foreach (var cc in rig.GetComponentsInChildren<CharacterController>(true)) cc.enabled = false;
+        foreach (var t in rig.GetComponentsInChildren<Transform>(true))
+            if (t != rig.transform && t.name.Contains("Locomotion")) t.gameObject.SetActive(false);
+
+        foreach (var t in rig.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = CAPA_JUGADOR;   // ni el cuerpo ni los mandos cuentan como suelo
+        var cuerpo = rig.AddComponent<Rigidbody>(); cuerpo.mass = 1f;
+        var col = rig.AddComponent<SphereCollider>(); col.radius = 0.25f; col.center = new Vector3(0f, 0.25f, 0f);
+
+        Camera cam = rig.GetComponentInChildren<Camera>(true);
+        if (cam) { cam.nearClipPlane = 0.05f; cam.tag = "MainCamera"; }
+        izq = BuscarMando(rig.transform, "Left"); der = BuscarMando(rig.transform, "Right");
+
+        var mov = rig.AddComponent<MovimientoBrazosVR>();
+        mov.cabeza = cam ? cam.transform : null;
+        mov.mandoIzquierdo = izq; mov.mandoDerecho = der;
+        mov.capasSuelo = ~(1 << CAPA_JUGADOR);
+
+        // manos de gorila en los mandos
+        var manos = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(manosRuta));
+        PrefabUtility.UnpackPrefabInstance(manos, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
+        PonerMano(BuscarHijo(manos.transform, "Mano_L"), izq);
+        PonerMano(BuscarHijo(manos.transform, "Mano_R"), der);
+        Object.DestroyImmediate(manos);
+
+        return rig;
+    }
+
     // ------------------------------------------------------------------ ayudas
-    static void AjustarModelo(string ruta, bool colisiones, bool animado)
+    public static void AjustarModelo(string ruta, bool colisiones, bool animado)
     {
         var imp = (ModelImporter)AssetImporter.GetAtPath(ruta);
         imp.addCollider = colisiones;
@@ -181,14 +204,14 @@ public static class MontarEscenaVR
         foreach (var c in mano.GetComponentsInChildren<Collider>()) Object.DestroyImmediate(c);
     }
 
-    static string Buscar(string nombre, string extension)
+    public static string Buscar(string nombre, string extension)
     {
         return AssetDatabase.FindAssets(nombre)
             .Select(AssetDatabase.GUIDToAssetPath)
             .FirstOrDefault(p => System.IO.Path.GetFileName(p) == nombre + extension);
     }
 
-    static GameObject BuscarXROrigin()
+    public static GameObject BuscarXROrigin()
     {
         var rutas = AssetDatabase.FindAssets("XR Origin t:Prefab").Select(AssetDatabase.GUIDToAssetPath).ToList();
         string ruta = rutas.FirstOrDefault(p => p.EndsWith("XR Origin (XR Rig).prefab"))
@@ -196,7 +219,7 @@ public static class MontarEscenaVR
         return ruta == null ? null : AssetDatabase.LoadAssetAtPath<GameObject>(ruta);
     }
 
-    static Transform BuscarHijo(Transform raiz, string nombre)
+    public static Transform BuscarHijo(Transform raiz, string nombre)
     {
         return raiz.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == nombre);
     }
@@ -208,5 +231,5 @@ public static class MontarEscenaVR
             ?? todos.FirstOrDefault(t => t.name.Contains(lado) && t.name.Contains("Hand"));
     }
 
-    static void Aviso(string texto) => EditorUtility.DisplayDialog("Gorila VR", texto, "OK");
+    public static void Aviso(string texto) => EditorUtility.DisplayDialog("Gorila VR", texto, "OK");
 }

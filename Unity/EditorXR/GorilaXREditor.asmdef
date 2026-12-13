@@ -2,6 +2,7 @@
     "name": "GorilaXREditor",
     "rootNamespace": "",
     "references": [
+        "Gorila",
         "GorilaEditor",
         "Unity.XR.Management",
         "Unity.XR.Management.Editor",

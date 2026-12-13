@@ -1,7 +1,10 @@
 {
     "name": "Gorila",
     "rootNamespace": "",
-    "references": [],
+    "references": [
+        "Unity.AI.Navigation",
+        "UnityEngine.UI"
+    ],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,

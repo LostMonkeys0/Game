@@ -3,7 +3,8 @@
     "rootNamespace": "",
     "references": [
         "Gorila",
-        "Unity.AI.Navigation"
+        "Unity.AI.Navigation",
+        "Unity.RenderPipelines.Universal.Runtime"
     ],
     "includePlatforms": [
         "Editor"
