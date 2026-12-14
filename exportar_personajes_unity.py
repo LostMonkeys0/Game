@@ -68,6 +68,15 @@ for h in (("Espinilla.L", "Espinilla.R") if CON_PIERNAS else ()) + ("Antebrazo.L
     e = bpy.data.objects.new("IK_" + h, None); scene.collection.objects.link(e); e.parent = ARM
     c = pb[h].constraints.new('IK'); c.target = e; c.chain_count = 2
     ik[h] = (e, ARM.data.bones[h].tail_local.copy())
+# los pies quedan paralelos al suelo (como en reposo) aunque la pierna se incline: asi la punta no se mete en el suelo
+planos = []; nivel_manos = []
+for h in (("Pie.L", "Pie.R", "Mano.L", "Mano.R") if CON_PIERNAS and "Pie.L" in pb else ()):
+    e = bpy.data.objects.new("Plano_" + h, None); scene.collection.objects.link(e); e.parent = ARM
+    e.rotation_mode = 'QUATERNION'; e.rotation_quaternion = ARM.data.bones[h].matrix_local.to_quaternion()
+    c = pb[h].constraints.new('COPY_ROTATION'); c.target = e
+    c.target_space = 'WORLD'; c.owner_space = 'WORLD'; c.mix_mode = 'REPLACE'
+    planos.append(e)
+    if h.startswith("Mano"): nivel_manos.append(c)     # las manos solo se nivelan apoyadas (caminar/correr)
 def q_rest(nombre):
     return ARM.data.bones[nombre].matrix_local.to_quaternion()
 def girar(nombre, rx=0.0, ry=0.0, rz=0.0, f=1):
@@ -88,43 +97,52 @@ ANIMS = {}
 def nueva(nombre, n, ciclo=True):
     ANIMS[nombre] = (n, ciclo)
 
+# alturas para que nada atraviese el suelo (los dedos cuelgan ~0.79 por debajo de la muneca)
+MUNECA_SUELO = 0.75      # muneca de una mano apoyada: los nudillos tocan el suelo
+SUELO_PIE = 0.0          # con el pie paralelo al suelo, la planta ya apoya a la altura del tobillo de reposo
+SUBE_MANO = 0.25         # manos colgando (idle, rugir): que los dedos no se metan en el suelo
+
+def paso(v, base, ap, zan, levanta):
+    """apoyo (se arrastra hacia atras, +Y, a velocidad constante) y vuelo (se levanta y vuelve adelante)"""
+    if v < ap: rel, al = zan / 2 - zan * v / ap, 0.0
+    else:
+        w = (v - ap) / (1 - ap); rel, al = -zan / 2 + zan * suave(w), math.sin(math.pi * w) ** 0.7
+    return base + Vector((0, -rel, levanta * al))
+
 def anim_monstruo(nombre, n, fr):
     t = fr - 1; u = t / n; s2 = math.sin(2 * math.pi * u)
     rpL = ik["Antebrazo.L"][1]; rpR = ik["Antebrazo.R"][1]
     pie = {k: ik[k][1] for k in ("Espinilla.L", "Espinilla.R")}
     pitch = roll = yaw = 0.0; pecho = (0, 0, 0); cabeza = (0, 0, 0); bob = 0.0
-    manos = {"L": rpL.copy(), "R": rpR.copy()}; pies = {k: v.copy() for k, v in pie.items()}
+    manos = {"L": rpL + Vector((0, 0, SUBE_MANO)), "R": rpR + Vector((0, 0, SUBE_MANO))}
+    pies = {k: v + Vector((0, 0, SUELO_PIE * 0.7)) for k, v in pie.items()}
     if nombre == "Idle":                         # respira, mira alrededor, brazos colgando
         bob = 0.03 * s2; pecho = (-3 * s2, 0, 0); cabeza = (2 * s2, 0, 10 * math.sin(2 * math.pi * u + 1))
         pitch = 6
-        manos["L"] = rpL + Vector((0.05, -0.35, 0.05 * s2)); manos["R"] = rpR + Vector((-0.05, -0.35, -0.05 * s2))
+        manos["L"] = rpL + Vector((0.05, -0.35, SUBE_MANO + 0.05 * s2)); manos["R"] = rpR + Vector((-0.05, -0.35, SUBE_MANO - 0.05 * s2))
     elif nombre in ("Caminar", "Correr"):
+        # a cuatro patas: mano I, pie I, mano D, pie D (un apoyo cada cuarto de ciclo, como los pasos en Unity).
+        # manos y pies apoyados se arrastran a la misma velocidad: sin patinar.
         corre = nombre == "Correr"
-        AP, ZAN, ALTO = (0.32, 1.9, 0.6) if corre else (0.6, 1.1, 0.35)
-        for k, fase in (("Espinilla.L", 0.0), ("Espinilla.R", 0.5)):
-            v = (u + fase) % 1.0
-            if v < AP: rel, al = ZAN / 2 - ZAN * v / AP, 0.0
-            else:
-                w = (v - AP) / (1 - AP); rel, al = -ZAN / 2 + ZAN * suave(w), math.sin(math.pi * w) ** 0.7
-            pies[k] = pie[k] + Vector((0, -rel, ALTO * al))
-        if corre:     # una mano abajo y la otra al frente queriendo agarrar
-            bob = 0.26 * abs(math.sin(2 * math.pi * u)) - 0.05; pitch = 15 + 3 * math.sin(4 * math.pi * u)
-            roll = 3.5 * s2; yaw = 4 * s2
-            manos["L"] = Vector((rpL.x + 0.1, rpL.y - 0.2 + 0.45 * s2, rpL.z + 0.15 - 0.1 * s2))
-            manos["R"] = Vector((-0.55 + 0.08 * s2, -1.7 - 0.2 * s2, 2.3 + 0.12 * s2))
-            cabeza = (-8, 0, 0)
-        else:         # caminando: los brazos se arrastran por el suelo
-            bob = 0.08 * abs(math.sin(2 * math.pi * u)); pitch = 22; roll = 3 * s2; yaw = 5 * s2
-            for lado, s, fase in (("L", 1, 0.0), ("R", -1, math.pi)):
-                rp = rpL if s > 0 else rpR
-                manos[lado] = Vector((rp.x * 1.15, rp.y - 0.9 + 0.25 * math.sin(2 * math.pi * u + fase), 0.22))
+        AP, ZAN, ALTO, ALTO_M = (0.38, 2.1, 0.5, 0.65) if corre else (0.6, 2.0, 0.32, 0.4)
+        for k, fase in (("Espinilla.L", 0.75), ("Espinilla.R", 0.25)):
+            pies[k] = paso((u + fase) % 1.0, pie[k] + Vector((0, 0, SUELO_PIE)), AP, ZAN, ALTO)
+        for lado, fase in (("L", 0.0), ("R", 0.5)):
+            rp = rpL if lado == "L" else rpR
+            base = Vector((rp.x * 1.15, rp.y - (1.05 if corre else 0.95), MUNECA_SUELO))
+            manos[lado] = paso((u + fase) % 1.0, base, AP, ZAN, ALTO_M)
+        if corre:
+            bob = -0.22 + 0.16 * abs(math.sin(2 * math.pi * u)); pitch = 24 + 3 * math.sin(4 * math.pi * u)
+            roll = 3.5 * s2; yaw = 4 * s2; cabeza = (-16, 0, 0)
+        else:
+            bob = -0.18 + 0.05 * abs(math.sin(2 * math.pi * u)); pitch = 22; roll = 3 * s2; yaw = 5 * s2
             cabeza = (-14, 0, 0)
     elif nombre == "Agarrar":                    # abre los brazos y los cierra al frente
         k1 = suave(t / (n * 0.45)); k2 = suave((t - n * 0.45) / (n * 0.25))
         pitch = 4 + 18 * k2
         for lado, s in (("L", 1), ("R", -1)):
             abierto = Vector((1.7 * s, -0.7, 2.4)); cerrado = Vector((0.35 * s, -1.6, 2.0))
-            rp = rpL if s > 0 else rpR
+            rp = (rpL if s > 0 else rpR) + Vector((0, 0, SUBE_MANO))
             manos[lado] = rp.lerp(abierto, k1).lerp(cerrado, k2)
         cabeza = (-6 * k2, 0, 0)
     elif nombre == "Morder":                     # sujeta y lanza la mordida
@@ -143,8 +161,11 @@ def anim_monstruo(nombre, n, fr):
         pitch = -6 * k; pecho = (-10 * k, 0, tiembla); cabeza = (-18 * k, tiembla, 0); roll = tiembla * 0.5
         for lado, s in (("L", 1), ("R", -1)):
             rp = rpL if s > 0 else rpR
-            manos[lado] = rp + Vector((0.45 * s * k, 0.1 * k, -0.15 * k))
+            manos[lado] = rp + Vector((0.45 * s * k, 0.1 * k, SUBE_MANO))
     subir(bob, fr)
+    for c in nivel_manos:
+        c.influence = 1.0 if nombre in ("Caminar", "Correr") else 0.0
+        c.keyframe_insert("influence", frame=fr)
     girar("Raiz", pitch, roll, yaw, fr); girar("Pecho", *pecho, f=fr); girar("Cabeza", *cabeza, f=fr)
     poner("Antebrazo.L", manos["L"], fr); poner("Antebrazo.R", manos["R"], fr)
     for k in pies: poner(k, pies[k], fr)
@@ -176,7 +197,7 @@ def anim_jugador(nombre, n, fr):
     poner("Antebrazo.L", manos["L"], fr); poner("Antebrazo.R", manos["R"], fr)
 
 if MONSTRUO:
-    lista = [("Idle", 60, True), ("Caminar", 40, True), ("Correr", 28, True), ("Agarrar", 30, False),
+    lista = [("Idle", 60, True), ("Caminar", 28, True), ("Correr", 19, True), ("Agarrar", 30, False),
              ("Morder", 24, False), ("Lanzar", 30, False), ("Rugir", 60, False)]
     animar = anim_monstruo
 else:
@@ -220,6 +241,7 @@ for nombre, n, ciclo in lista:
 for b in pb:
     for c in list(b.constraints): b.constraints.remove(c)
 for e, _ in ik.values(): bpy.data.objects.remove(e)
+for e in planos: bpy.data.objects.remove(e)
 
 # guardar las animaciones en pistas NLA (asi el FBX trae cada una como un clip con su nombre)
 ARM.animation_data.action = None

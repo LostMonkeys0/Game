@@ -128,6 +128,6 @@ public static class PruebaBunker
         if (x == null || x.InitManagerOnStart == activo) return;
         x.InitManagerOnStart = activo;
         EditorUtility.SetDirty(x);
-        AssetDatabase.SaveAssets();
+        if (activo) AssetDatabase.SaveAssets();   // al apagar no se guarda: guardar a mitad del Play recarga los scripts
     }
 }
