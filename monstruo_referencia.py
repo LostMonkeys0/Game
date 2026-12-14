@@ -1,14 +1,16 @@
 # Rehace el aspecto del monstruo segun la referencia: cuerpo negro pixelado, pecho gris,
 # ojos blancos que brillan con un aro gris, y una boca en raja vertical con dientes
 # que baja desde entre los ojos hasta el pecho.
-# Uso: blender -b gorila_monstruo.blend --python monstruo_referencia.py -- <salida.blend>
+# YA APLICADO: gorila_monstruo.blend ya es el monstruo nuevo (no lo vuelvas a correr sobre el, duplicaria los dientes).
+# El original sin dientes esta en el historial: git show 41fed08^:gorila_monstruo.blend > original.blend
+# Uso: blender -b original.blend --python monstruo_referencia.py -- <salida.blend>
 import bpy, bmesh, sys, os, random
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 from mathutils.kdtree import KDTree
 
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-SALIDA = os.path.abspath(argv[0] if argv else "gorila_monstruo_ref.blend")
+SALIDA = os.path.abspath(argv[0] if argv else "gorila_monstruo.blend")
 CARPETA_TEX = os.path.join(os.path.dirname(SALIDA), "texturas_monstruo"); os.makedirs(CARPETA_TEX, exist_ok=True)
 random.seed(7)
 

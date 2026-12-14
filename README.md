@@ -20,9 +20,11 @@ Los videos y las fotos de prueba no se suben al repositorio.
 
 ## Rehacer el monstruo
 
+`gorila_monstruo.blend` ya es el monstruo nuevo (negro, ojos que brillan, raja con dientes).
+Para exportarlo otra vez a Unity con sus animaciones:
+
 ```
-blender -b gorila_monstruo.blend --python monstruo_referencia.py -- gorila_monstruo_ref.blend
-blender -b gorila_monstruo_ref.blend --python exportar_personajes_unity.py -- . monstruo
+blender -b gorila_monstruo.blend --python exportar_personajes_unity.py -- . monstruo
 ```
 
 Después copia `Unity/Monstruo.fbx` a `Unity/Assets/Gorila/` y en Unity pulsa **Gorila VR → Montar nivel búnker**.
