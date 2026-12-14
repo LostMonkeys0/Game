@@ -62,8 +62,8 @@ public class NivelBunker : MonoBehaviour
 
     void Start()
     {
-        string titulo = Nivel <= 0 ? "EL BÚNKER" : "NIVEL -" + Nivel;
-        TextoHUD.Mostrar(titulo + "\n<size=40>BÚNKER SUBTERRÁNEO</size>", new Color(0.9f, 0.9f, 0.85f), 3.5f);
+        string titulo = Nivel <= 0 ? "THE BUNKER" : "LEVEL -" + Nivel;
+        TextoHUD.Mostrar(titulo + "\n<size=40>UNDERGROUND BUNKER</size>", new Color(0.9f, 0.9f, 0.85f), 3.5f);
     }
 
     // las 256 luces del mapa: algunas rotas (parpadean y chisporrotean), otras muertas; más abajo, peor
@@ -136,7 +136,7 @@ public class NivelBunker : MonoBehaviour
         luz.transform.localPosition = Vector3.up * 1.6f;
         luz.type = LightType.Point; luz.color = new Color(0.3f, 1f, 0.4f); luz.range = 6f; luz.intensity = 2.5f;
 
-        var cartel = TextoHUD.CrearTexto(go.transform, "SALIDA ▼\nNIVEL -" + (Nivel + 1), new Color(0.4f, 1f, 0.5f), 60);
+        var cartel = TextoHUD.CrearTexto(go.transform, "EXIT ▼\nLEVEL -" + (Nivel + 1), new Color(0.4f, 1f, 0.5f), 60);
         cartel.transform.localPosition = Vector3.up * 2.2f;
 
         var col = go.AddComponent<BoxCollider>();

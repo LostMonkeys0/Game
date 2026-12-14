@@ -3,7 +3,42 @@ guid: 62ab182da051ad14b8ebf688d43c93d7
 ModelImporter:
   serializedVersion: 24600
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Aro_ojo
+    second: {fileID: 2100000, guid: b078c75fff9226948be2403b6ad8690d, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Cara
+    second: {fileID: 2100000, guid: 515450221ac342c48a39d767e32e9031, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Contorno
+    second: {fileID: 2100000, guid: ef3fff7606f3596418ee7837411156e8, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Cuerpo
+    second: {fileID: 2100000, guid: c5826171f2c30cc449a0701c906fda67, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Dientes_monstruo
+    second: {fileID: 2100000, guid: 6e2d6ea3bbef7644ebaa2d453c83725d, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Ojo_brillo
+    second: {fileID: 2100000, guid: 5a6e57caa569bd9449904227915eb435, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Raja_boca
+    second: {fileID: 2100000, guid: d7fce4b28263558478bdaf29747f42f9, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0
@@ -65,7 +100,7 @@ ModelImporter:
       takeName: Monstruo|Caminar
       internalID: 1451605665407686601
       firstFrame: 0
-      lastFrame: 40
+      lastFrame: 28
       wrapMode: 0
       orientationOffsetY: 0
       level: 0
@@ -94,7 +129,7 @@ ModelImporter:
       takeName: Monstruo|Correr
       internalID: -2900004901844281497
       firstFrame: 0
-      lastFrame: 28
+      lastFrame: 19
       wrapMode: 0
       orientationOffsetY: 0
       level: 0

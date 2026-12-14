@@ -18,7 +18,7 @@ public class SalidaNivel : MonoBehaviour
     IEnumerator Bajar()
     {
         Sonidos.Reproducir2D(Sonidos.Apagon, 0.7f, 0.8f);
-        TextoHUD.Mostrar("BAJANDO...\n<size=40>NIVEL -" + (Partida.Nivel + 1) + "</size>", new Color(0.3f, 1f, 0.4f), 3f);
+        TextoHUD.Mostrar("GOING DOWN...\n<size=40>LEVEL -" + (Partida.Nivel + 1) + "</size>", new Color(0.3f, 1f, 0.4f), 3f);
         LuzParpadeante.Energia = 0f;
         yield return new WaitForSeconds(1.8f);
         Partida.SiguienteNivel();

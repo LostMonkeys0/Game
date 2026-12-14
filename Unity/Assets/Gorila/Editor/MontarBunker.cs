@@ -96,12 +96,11 @@ public static class MontarBunker
 
     static GameObject CrearPrefabMonstruo(string monstruoRuta, string carpeta)
     {
+        // siempre: el FBX puede traer animaciones con otra duración (si no, Unity sigue usando los rangos viejos)
+        MontarEscenaVR.AjustarModelo(monstruoRuta, colisiones: false, animado: true);
+        MaterialesMonstruo(monstruoRuta, carpeta);
         var ctrl = AssetDatabase.LoadAssetAtPath<AnimatorController>(carpeta + "/Monstruo.controller");
-        if (ctrl == null)
-        {
-            MontarEscenaVR.AjustarModelo(monstruoRuta, colisiones: false, animado: true);
-            ctrl = MontarEscenaVR.CrearAnimator(monstruoRuta, carpeta);
-        }
+        if (ctrl == null) ctrl = MontarEscenaVR.CrearAnimator(monstruoRuta, carpeta);
         var raiz = new GameObject("Monstruo");
         var modelo = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(monstruoRuta));
         modelo.transform.SetParent(raiz.transform, false);
@@ -115,6 +114,48 @@ public static class MontarBunker
         var prefab = PrefabUtility.SaveAsPrefabAsset(raiz, carpeta + "/Monstruo.prefab");
         Object.DestroyImmediate(raiz);
         return prefab;
+    }
+
+    /// Unity no saca las texturas que van dentro del FBX: el cuerpo quedaba blanco y las luces lo teñían.
+    /// Aquí cada material del monstruo pasa a ser un material propio con su textura pixelada
+    /// (Texturas_monstruo/Monstruo_pelo.png y Monstruo_pecho.png) y los ojos brillan.
+    static void MaterialesMonstruo(string fbx, string carpeta)
+    {
+        string texDir = carpeta + "/Texturas_monstruo", matDir = carpeta + "/Materiales/Monstruo";
+        if (!AssetDatabase.IsValidFolder(matDir)) AssetDatabase.CreateFolder(carpeta + "/Materiales", "Monstruo");
+        Texture2D Tex(string n)
+        {
+            string r = texDir + "/" + n + ".png";
+            var ti = AssetImporter.GetAtPath(r) as TextureImporter;
+            if (ti == null) { Debug.LogWarning("GORILA búnker: falta " + r); return null; }
+            if (ti.filterMode != FilterMode.Point || ti.mipmapEnabled)
+            { ti.filterMode = FilterMode.Point; ti.mipmapEnabled = false; ti.SaveAndReimport(); }
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(r);
+        }
+        var pelo = Tex("Monstruo_pelo"); var pecho = Tex("Monstruo_pecho");
+
+        // quitar los cambios anteriores para leer los materiales tal como vienen en el FBX
+        var imp = (ModelImporter)AssetImporter.GetAtPath(fbx);
+        foreach (var k in imp.GetExternalObjectMap().Keys.ToList()) imp.RemoveRemap(k);
+        imp.SaveAndReimport();
+
+        foreach (var src in AssetDatabase.LoadAllAssetsAtPath(fbx).OfType<Material>().ToList())
+        {
+            string ruta = matDir + "/" + src.name + ".mat";
+            var m = AssetDatabase.LoadAssetAtPath<Material>(ruta);
+            if (m == null) { m = new Material(src); AssetDatabase.CreateAsset(m, ruta); }
+            else m.CopyPropertiesFromMaterial(src);
+            m.name = src.name;
+            var tex = src.name == "Cara" ? pecho : (src.name == "Cuerpo" || src.name == "Pelo" || src.name == "Muneca") ? pelo : null;
+            if (tex) { m.SetTexture("_BaseMap", tex); m.SetColor("_BaseColor", Color.white); }
+            m.SetFloat("_Smoothness", 0.12f);
+            if (src.name == "Ojo_brillo")
+            { m.EnableKeyword("_EMISSION"); m.SetColor("_EmissionColor", Color.white * 2f); m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None; }
+            EditorUtility.SetDirty(m);
+            imp.AddRemap(new AssetImporter.SourceAssetIdentifier(src), m);
+        }
+        AssetDatabase.SaveAssets();
+        imp.SaveAndReimport();
     }
 
     // más luces por objeto; en PC sombras suaves de las luces del techo (en las Quest no, para que vaya fluido)
