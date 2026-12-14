@@ -1,0 +1,828 @@
+{
+ "Floor_Tiles": {
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "metal": 0.0,
+  "smooth": 0.4,
+  "emission": null,
+  "alpha": 1.0,
+  "tile": 3.0,
+  "tex": "Floor_Tiles.jpg",
+  "nrm": "Floor_Tiles_N.jpg"
+ },
+ "Ceiling_Panels": {
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "metal": 0.0,
+  "smooth": 0.4,
+  "emission": null,
+  "alpha": 1.0,
+  "tile": 3.0,
+  "tex": "Ceiling_Panels.jpg",
+  "nrm": "Ceiling_Panels_N.jpg"
+ },
+ "Concrete_Wall_X": {
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "metal": 0.0,
+  "smooth": 0.4,
+  "emission": null,
+  "alpha": 1.0,
+  "tile": 3.0,
+  "tex": "Concrete_Wall_X.jpg",
+  "nrm": "Concrete_Wall_X_N.jpg"
+ },
+ "Wall_Dark_Painted": {
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "metal": 0.0,
+  "smooth": 0.4,
+  "emission": null,
+  "alpha": 1.0,
+  "tile": 2.0,
+  "tex": "Wall_Dark_Painted.jpg",
+  "nrm": "Wall_Dark_Painted_N.jpg"
+ },
+ "Concrete_Wall_Y": {
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "metal": 0.0,
+  "smooth": 0.4,
+  "emission": null,
+  "alpha": 1.0,
+  "tile": 3.0,
+  "tex": "Concrete_Wall_Y.jpg",
+  "nrm": "Concrete_Wall_Y_N.jpg"
+ },
+ "Iron_Dark": {
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "metal": 0.0,
+  "smooth": 0.4,
+  "emission": null,
+  "alpha": 1.0,
+  "tile": 2.0,
+  "tex": "Iron_Dark.jpg",
+  "nrm": "Iron_Dark_N.jpg"
+ },
+ "Trim_Yellow": {
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "metal": 0.0,
+  "smooth": 0.4,
+  "emission": null,
+  "alpha": 1.0,
+  "tile": 2.0,
+  "tex": "Trim_Yellow.jpg",
+  "nrm": "Trim_Yellow_N.jpg"
+ },
+ "Sign_White": {
+  "color": [
+   0.8999999761581421,
+   0.8999999761581421,
+   0.8999999761581421
+  ],
+  "metal": 0.0,
+  "smooth": 0.5999999940395355,
+  "emission": [
+   1.2000000476837158,
+   1.2000000476837158,
+   1.2000000476837158
+  ],
+  "alpha": 1.0,
+  "tile": 3.0
+ },
+ "Screen_Green": {
+  "color": [
+   0.05000000074505806,
+   0.6000000238418579,
+   0.20000000298023224
+  ],
+  "metal": 0.0,
+  "smooth": 0.699999988079071,
+  "emission": [
+   0.20000000298023224,
+   2.0,
+   0.6000000238418579
+  ],
+  "alpha": 1.0,
+  "tile": 3.0
+ },
+ "Light_Warm": {
+  "color": [
+   1.0,
+   0.800000011920929,
+   0.5
+  ],
+  "metal": 0.0,
+  "smooth": 0.5,
+  "emission": [
+   15.0,
+   10.499999821186066,
+   5.249999910593033
+  ],
+  "alpha": 1.0,
+  "tile": 3.0
+ },
+ "Light_Panel": {
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "metal": 0.0,
+  "smooth": 0.5,
+  "emission": [
+   6.0,
+   5.820000171661377,
+   5.3999998569488525
+  ],
+  "alpha": 1.0,
+  "tile": 3.0
+ },
+ "Barrel_Blue": {
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "metal": 0.0,
+  "smooth": 0.4,
+  "emission": null,
+  "alpha": 1.0,
+  "tile": 2.0,
+  "tex": "Barrel_Blue.jpg",
+  "nrm": "Barrel_Blue_N.jpg"
+ },
+ "Pipe_Rust": {
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "metal": 0.0,
+  "smooth": 0.3999999761581421,
+  "emission": null,
+  "alpha": 1.0,
+  "tile": 2.0,
+  "tex": "Pipe_Rust.jpg",
+  "nrm": "Pipe_Rust_N.jpg"
+ },
+ "Hazard_Stripes": {
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "metal": 0.0,
+  "smooth": 0.44999998807907104,
+  "emission": null,
+  "alpha": 1.0,
+  "tile": 2.0,
+  "tex": "Hazard_Stripes.jpg",
+  "nrm": "Hazard_Stripes_N.jpg"
+ },
+ "Light_Red": {
+  "color": [
+   1.0,
+   0.05000000074505806,
+   0.05000000074505806
+  ],
+  "metal": 0.0,
+  "smooth": 0.5,
+  "emission": [
+   8.0,
+   0.1599999964237213,
+   0.1599999964237213
+  ],
+  "alpha": 1.0,
+  "tile": 3.0
+ },
+ "Plaster_White": {
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "metal": 0.0,
+  "smooth": 0.4,
+  "emission": null,
+  "alpha": 1.0,
+  "tile": 3.0,
+  "tex": "Plaster_White.jpg",
+  "nrm": "Plaster_White_N.jpg"
+ },
+ "Concrete_Wall": {
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "metal": 0.0,
+  "smooth": 0.4,
+  "emission": null,
+  "alpha": 1.0,
+  "tile": 3.0,
+  "tex": "Concrete_Wall.jpg",
+  "nrm": "Concrete_Wall_N.jpg"
+ },
+ "Cardboard": {
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "metal": 0.0,
+  "smooth": 0.10000002384185791,
+  "emission": null,
+  "alpha": 1.0,
+  "tile": 2.0,
+  "tex": "Cardboard.jpg",
+  "nrm": "Cardboard_N.jpg"
+ },
+ "Tape": {
+  "color": [
+   0.6200000047683716,
+   0.5,
+   0.3199999928474426
+  ],
+  "metal": 0.0,
+  "smooth": 0.6500000059604645,
+  "emission": null,
+  "alpha": 1.0,
+  "tile": 3.0
+ },
+ "Crate_Wood": {
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "metal": 0.0,
+  "smooth": 0.25,
+  "emission": null,
+  "alpha": 1.0,
+  "tile": 2.5,
+  "tex": "Crate_Wood.jpg",
+  "nrm": "Crate_Wood_N.jpg"
+ },
+ "Crate_Wood_Frame": {
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "metal": 0.0,
+  "smooth": 0.25,
+  "emission": null,
+  "alpha": 1.0,
+  "tile": 2.5,
+  "tex": "Crate_Wood_Frame.jpg",
+  "nrm": "Crate_Wood_Frame_N.jpg"
+ },
+ "Plywood": {
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "metal": 0.0,
+  "smooth": 0.25,
+  "emission": null,
+  "alpha": 1.0,
+  "tile": 2.5,
+  "tex": "Plywood.jpg",
+  "nrm": "Plywood_N.jpg"
+ },
+ "Sign_Yellow": {
+  "color": [
+   1.0,
+   0.699999988079071,
+   0.05000000074505806
+  ],
+  "metal": 0.0,
+  "smooth": 0.5999999940395355,
+  "emission": [
+   4.0,
+   2.5999999046325684,
+   0.20000000298023224
+  ],
+  "alpha": 1.0,
+  "tile": 3.0
+ },
+ "Cone_Orange": {
+  "color": [
+   1.0,
+   0.25,
+   0.019999999552965164
+  ],
+  "metal": 0.0,
+  "smooth": 0.5,
+  "emission": null,
+  "alpha": 1.0,
+  "tile": 3.0
+ },
+ "RedZone_Grating": {
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "metal": 0.0,
+  "smooth": 0.4,
+  "emission": null,
+  "alpha": 1.0,
+  "tile": 3.0,
+  "tex": "RedZone_Grating.jpg",
+  "nrm": "RedZone_Grating_N.jpg"
+ },
+ "Sewer_Floor": {
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "metal": 0.0,
+  "smooth": 0.4,
+  "emission": null,
+  "alpha": 1.0,
+  "tile": 3.0,
+  "tex": "Sewer_Floor.jpg",
+  "nrm": "Sewer_Floor_N.jpg"
+ },
+ "Sewer_Water": {
+  "color": [
+   0.019999999552965164,
+   0.11999999731779099,
+   0.10000000149011612
+  ],
+  "metal": 0.0,
+  "smooth": 0.9700000006705523,
+  "emission": null,
+  "alpha": 0.75,
+  "tile": 3.0
+ },
+ "Ruins_Stone_Floor": {
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "metal": 0.0,
+  "smooth": 0.4,
+  "emission": null,
+  "alpha": 1.0,
+  "tile": 3.0,
+  "tex": "Ruins_Stone_Floor.jpg",
+  "nrm": "Ruins_Stone_Floor_N.jpg"
+ },
+ "Lab_Floor": {
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "metal": 0.0,
+  "smooth": 0.4,
+  "emission": null,
+  "alpha": 1.0,
+  "tile": 3.0,
+  "tex": "Lab_Floor.jpg",
+  "nrm": "Lab_Floor_N.jpg"
+ },
+ "RedZone_Plates": {
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "metal": 0.0,
+  "smooth": 0.4,
+  "emission": null,
+  "alpha": 1.0,
+  "tile": 2.0,
+  "tex": "RedZone_Plates.jpg",
+  "nrm": "RedZone_Plates_N.jpg"
+ },
+ "Sewer_Brick_X": {
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "metal": 0.0,
+  "smooth": 0.4,
+  "emission": null,
+  "alpha": 1.0,
+  "tile": 3.0,
+  "tex": "Sewer_Brick_X.jpg",
+  "nrm": "Sewer_Brick_X_N.jpg"
+ },
+ "Lab_Tiles_X": {
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "metal": 0.0,
+  "smooth": 0.4,
+  "emission": null,
+  "alpha": 1.0,
+  "tile": 3.0,
+  "tex": "Lab_Tiles_X.jpg",
+  "nrm": "Lab_Tiles_X_N.jpg"
+ },
+ "Lab_Base_Cyan": {
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "metal": 0.5,
+  "smooth": 0.4,
+  "emission": null,
+  "alpha": 1.0,
+  "tile": 2.0,
+  "tex": "Lab_Base_Cyan.jpg",
+  "nrm": "Lab_Base_Cyan_N.jpg"
+ },
+ "Maze_Wall_X": {
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "metal": 0.0,
+  "smooth": 0.4,
+  "emission": null,
+  "alpha": 1.0,
+  "tile": 3.0,
+  "tex": "Maze_Wall_X.jpg",
+  "nrm": "Maze_Wall_X_N.jpg"
+ },
+ "Ruins_Brick_X": {
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "metal": 0.0,
+  "smooth": 0.4,
+  "emission": null,
+  "alpha": 1.0,
+  "tile": 3.0,
+  "tex": "Ruins_Brick_X.jpg",
+  "nrm": "Ruins_Brick_X_N.jpg"
+ },
+ "Ruins_Dark_Stone": {
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "metal": 0.0,
+  "smooth": 0.4,
+  "emission": null,
+  "alpha": 1.0,
+  "tile": 3.0,
+  "tex": "Ruins_Dark_Stone.jpg",
+  "nrm": "Ruins_Dark_Stone_N.jpg"
+ },
+ "Sewer_Brick_Y": {
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "metal": 0.0,
+  "smooth": 0.4,
+  "emission": null,
+  "alpha": 1.0,
+  "tile": 3.0,
+  "tex": "Sewer_Brick_Y.jpg",
+  "nrm": "Sewer_Brick_Y_N.jpg"
+ },
+ "Lab_Tiles_Y": {
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "metal": 0.0,
+  "smooth": 0.4,
+  "emission": null,
+  "alpha": 1.0,
+  "tile": 3.0,
+  "tex": "Lab_Tiles_Y.jpg",
+  "nrm": "Lab_Tiles_Y_N.jpg"
+ },
+ "Maze_Wall_Y": {
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "metal": 0.0,
+  "smooth": 0.4,
+  "emission": null,
+  "alpha": 1.0,
+  "tile": 3.0,
+  "tex": "Maze_Wall_Y.jpg",
+  "nrm": "Maze_Wall_Y_N.jpg"
+ },
+ "Ruins_Brick_Y": {
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "metal": 0.0,
+  "smooth": 0.4,
+  "emission": null,
+  "alpha": 1.0,
+  "tile": 3.0,
+  "tex": "Ruins_Brick_Y.jpg",
+  "nrm": "Ruins_Brick_Y_N.jpg"
+ },
+ "Toxic_Slime": {
+  "color": [
+   0.4000000059604645,
+   1.0,
+   0.10000000149011612
+  ],
+  "metal": 0.0,
+  "smooth": 0.7999999970197678,
+  "emission": [
+   1.0000000149011612,
+   2.5,
+   0.2500000037252903
+  ],
+  "alpha": 1.0,
+  "tile": 3.0
+ },
+ "Glow_Cyan": {
+  "color": [
+   0.10000000149011612,
+   0.800000011920929,
+   1.0
+  ],
+  "metal": 0.0,
+  "smooth": 0.699999988079071,
+  "emission": [
+   0.4000000059604645,
+   3.200000047683716,
+   4.0
+  ],
+  "alpha": 1.0,
+  "tile": 3.0
+ },
+ "Glass_Tank": {
+  "color": [
+   0.800000011920929,
+   0.949999988079071,
+   1.0
+  ],
+  "metal": 0.0,
+  "smooth": 0.9700000006705523,
+  "emission": null,
+  "alpha": 0.3,
+  "tile": 3.0
+ },
+ "Liquid_Green": {
+  "color": [
+   0.10000000149011612,
+   0.8999999761581421,
+   0.4000000059604645
+  ],
+  "metal": 0.0,
+  "smooth": 0.7999999970197678,
+  "emission": [
+   0.45000001788139343,
+   3.0,
+   1.3499999642372131
+  ],
+  "alpha": 1.0,
+  "tile": 3.0
+ },
+ "Gold_Glow": {
+  "color": [
+   1.0,
+   0.75,
+   0.20000000298023224
+  ],
+  "metal": 1.0,
+  "smooth": 0.75,
+  "emission": [
+   3.0,
+   2.099999964237213,
+   0.6000000089406967
+  ],
+  "alpha": 1.0,
+  "tile": 3.0
+ },
+ "Cave_Rock": {
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "metal": 0.0,
+  "smooth": 0.12000000476837158,
+  "emission": null,
+  "alpha": 1.0,
+  "tile": 4.0,
+  "tex": "Cave_Rock.jpg",
+  "nrm": "Cave_Rock_N.jpg"
+ },
+ "Cave_Ground": {
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "metal": 0.0,
+  "smooth": 0.050000011920928955,
+  "emission": null,
+  "alpha": 1.0,
+  "tile": 3.0,
+  "tex": "Cave_Ground.jpg",
+  "nrm": "Cave_Ground_N.jpg"
+ },
+ "Cave_Rock_Wet": {
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "metal": 0.0,
+  "smooth": 0.6500000059604645,
+  "emission": null,
+  "alpha": 1.0,
+  "tile": 4.0,
+  "tex": "Cave_Rock_Wet.jpg",
+  "nrm": "Cave_Rock_Wet_N.jpg"
+ },
+ "Mine_Timber": {
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "metal": 0.0,
+  "smooth": 0.25,
+  "emission": null,
+  "alpha": 1.0,
+  "tile": 2.5,
+  "tex": "Mine_Timber.jpg",
+  "nrm": "Mine_Timber_N.jpg"
+ },
+ "Lantern_Glow": {
+  "color": [
+   1.0,
+   0.75,
+   0.4000000059604645
+  ],
+  "metal": 0.0,
+  "smooth": 0.5999999940395355,
+  "emission": [
+   18.0,
+   10.800000429153442,
+   4.5
+  ],
+  "alpha": 1.0,
+  "tile": 3.0
+ },
+ "Rail_Steel": {
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "metal": 0.0,
+  "smooth": 0.4,
+  "emission": null,
+  "alpha": 1.0,
+  "tile": 2.0,
+  "tex": "Rail_Steel.jpg",
+  "nrm": "Rail_Steel_N.jpg"
+ },
+ "Minecart_Rust": {
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "metal": 0.0,
+  "smooth": 0.3999999761581421,
+  "emission": null,
+  "alpha": 1.0,
+  "tile": 2.0,
+  "tex": "Minecart_Rust.jpg",
+  "nrm": "Minecart_Rust_N.jpg"
+ },
+ "Gold_Ore": {
+  "color": [
+   1.0,
+   0.7200000286102295,
+   0.25
+  ],
+  "metal": 1.0,
+  "smooth": 0.699999988079071,
+  "emission": null,
+  "alpha": 1.0,
+  "tile": 3.0
+ },
+ "Crystal_Violet": {
+  "color": [
+   0.699999988079071,
+   0.30000001192092896,
+   1.0
+  ],
+  "metal": 0.0,
+  "smooth": 0.8999999985098839,
+  "emission": [
+   3.0000001192092896,
+   1.0000000149011612,
+   5.0
+  ],
+  "alpha": 1.0,
+  "tile": 3.0
+ },
+ "Crystal_Cyan": {
+  "color": [
+   0.30000001192092896,
+   0.8999999761581421,
+   1.0
+  ],
+  "metal": 0.0,
+  "smooth": 0.8999999985098839,
+  "emission": [
+   0.7500000298023224,
+   4.2500001192092896,
+   5.0
+  ],
+  "alpha": 1.0,
+  "tile": 3.0
+ },
+ "Lake_Water": {
+  "color": [
+   0.004999999888241291,
+   0.029999999329447746,
+   0.03999999910593033
+  ],
+  "metal": 0.0,
+  "smooth": 0.9600000008940697,
+  "emission": [
+   0.0017999999195337305,
+   0.01800000031292437,
+   0.022799999204278
+  ],
+  "alpha": 0.75,
+  "tile": 3.0
+ },
+ "TNT_Red": {
+  "color": [
+   0.550000011920929,
+   0.03999999910593033,
+   0.029999999329447746
+  ],
+  "metal": 0.0,
+  "smooth": 0.3999999761581421,
+  "emission": null,
+  "alpha": 1.0,
+  "tile": 3.0
+ },
+ "Coal": {
+  "color": [
+   0.029999999329447746,
+   0.029999999329447746,
+   0.029999999329447746
+  ],
+  "metal": 0.0,
+  "smooth": 0.3999999761581421,
+  "emission": null,
+  "alpha": 1.0,
+  "tile": 3.0
+ }
+}

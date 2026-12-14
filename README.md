@@ -1,24 +1,28 @@
 # LostMonkeys
 
-Un gorila low-poly, su versión monstruo y un mapa (búnker y laberinto) con una persecución en primera persona estilo VR. Todo se genera con scripts de Python para Blender 5.3 y está preparado para pasarlo a Unity.
+Juego de terror en VR para Meta Quest: eres un gorila en un búnker subterráneo y un monstruo te busca.
+Los personajes se hacen con scripts de Python para Blender 5.3; el juego está en Unity 6.
 
 ## Contenido
 
 | Carpeta / archivo | Qué es |
 |---|---|
+| `Unity/` | El proyecto de Unity completo (`Assets`, `Packages`, `ProjectSettings`). Ver `Unity/Assets/Gorila/LEEME_UNITY.md` |
+| `UndergroundBunker_paquete/` | El paquete original del búnker (unitypackage, carpeta de Unity, Blender e imágenes) |
 | `crear_gorila.py` | Genera el gorila (modelo, rig, colores, versión sin piernas para el jugador) |
-| `animar_hablar.py` | Cara, habla, monstruo, mordida, caminar/correr |
-| `crear_mapa.py` | Mapa búnker + laberinto, monstruo, jugador VR y video |
+| `monstruo_referencia.py` | Da al monstruo su aspecto: negro, ojos que brillan y raja con dientes de la cara a la espalda |
+| `exportar_personajes_unity.py` | Exporta el monstruo y el jugador a Unity (FBX con animaciones) |
+| `animar_hablar.py` | Cara, habla, mordida, caminar/correr |
 | `animar_etiquetas*.py`, `juntar_etiquetas.py` | Etiquetas de roles animadas |
-| `exportar_mapa_unity.py`, `exportar_personajes_unity.py` | Exportación a Unity |
-| `Unity/` | Todo listo para Unity (FBX, texturas, script VR). Ver `Unity/LEEME_UNITY.md` |
-| `*.blend`, `*.glb`, `*.fbx`, `*.mp4`, `*.png` | Resultados generados |
+| `*.blend`, `*.fbx`, `*.glb` | Modelos |
 
-## Regenerar
+Los videos y las fotos de prueba no se suben al repositorio.
+
+## Rehacer el monstruo
 
 ```
-blender --background --python crear_mapa.py -- .
-blender --background --python crear_mapa.py -- . unity
-blender --background gorila_monstruo.blend --python exportar_personajes_unity.py -- . monstruo
-blender --background gorila_jugador.blend  --python exportar_personajes_unity.py -- . jugador
+blender -b gorila_monstruo.blend --python monstruo_referencia.py -- gorila_monstruo_ref.blend
+blender -b gorila_monstruo_ref.blend --python exportar_personajes_unity.py -- . monstruo
 ```
+
+Después copia `Unity/Monstruo.fbx` a `Unity/Assets/Gorila/` y en Unity pulsa **Gorila VR → Montar nivel búnker**.

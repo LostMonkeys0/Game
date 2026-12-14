@@ -62,7 +62,7 @@ def orientar(loc, nor):
     return m
 
 
-def animar(gor, arm, D=0, rnd=None, bostezo_extra=0):
+def animar(gor, arm, D=0, rnd=None, bostezo_extra=0, programa=None):
     """Crea boca/lengua/parpados para este gorila y le pone la animacion, desplazada D fotogramas.
     El gorila y su esqueleto tienen que estar en reposo y en el origen al llamar."""
     rnd = rnd or random.Random(0)
@@ -145,6 +145,9 @@ def animar(gor, arm, D=0, rnd=None, bostezo_extra=0):
     # Basis = abierta; la shape key "Abrir" la abre todavia mas (al hablar / bostezar).
     BOCA0 = (0.17, 0.25, -0.13)     # semiancho, semialto, centro (relativo a la barbilla)
     BOCA1 = (0.19, 0.30, -0.16)
+    if MODO == "voz":     # boca normal de gorila: cerrada es una raya, al hablar se abre
+        BOCA0 = (0.13, 0.008, 0.0)
+        BOCA1 = (0.135, 0.055, 0.0)
     # envolvente: recta entre la parte de arriba de la boca (cara) y la de abajo (pecho)
     _zt = loc_b.z + BOCA1[2] + BOCA1[1] + 0.06; _zb = loc_b.z + BOCA1[2] - BOCA1[1] - 0.06
     _ht = bvh.ray_cast(Vector((loc_b.x, -3.0, _zt)), Vector((0, 1, 0)))[0]
@@ -153,6 +156,12 @@ def animar(gor, arm, D=0, rnd=None, bostezo_extra=0):
         ENV.update(z0=_zt, z1=_zb, y0=_ht.y, y1=_hb.y)
     def elipse_boca(dims, extra=0.0):
         A, B, cz = dims
+        if MODO == "voz":   # sigue la raya ondulada de la cara y se abre arriba y abajo
+            def f(r, t):
+                x = (A + extra) * r * math.cos(t); u = x / (A + extra)
+                curva = -0.03 * u ** 4 + 0.008 * u ** 2 - 0.004 * math.exp(-(x / 0.03) ** 2)
+                return (x, cz + curva + (B + extra) * r * math.sin(t) * (1 - 0.35 * u * u))
+            return f
         return lambda r, t: ((A + extra) * r * math.cos(t), cz + (B + extra) * r * math.sin(t))
     # la boca abarca cara y pecho: va pegada al hueso del pecho para no hundirse al mover la cabeza
     def borde_irregular(dims, extra, amp, n_ondas, fase):
@@ -197,10 +206,14 @@ def animar(gor, arm, D=0, rnd=None, bostezo_extra=0):
         A, B, cz = dims
         def f(r, t):
             x, z = math.cos(t), math.sin(t)
+            if MODO == "voz":   # lengua redondita que llena la parte de abajo de la boca
+                ancho = A * (0.42 if not surco else 0.025); alto = B * (0.30 if not surco else 0.2)
+                z2 = z * (1 + 0.25 * (z < 0))
+                return (ancho * r * x * (1 - 0.15 * z), cz - B * 0.5 + alto * r * z2)
             ancho = A * (0.62 if not surco else 0.04)
             alto = B * (0.30 if not surco else 0.22)
             z2 = z * (1 + 0.25 * (z < 0))
-            return (ancho * r * x * (1 - 0.15 * z), cz - B * 0.52 + alto * r * z2)
+            return (ancho * r * x * (1 - 0.15 * z), cz - B *  + alto * r * z2)
         return f
     lengua = parche("Lengua", M_LENGUA, loc_b, nor_b, lengua_f(BOCA0), lengua_f(BOCA1), 0.0090, 2.0,
                     frente=True, hueso="Torso")
@@ -312,7 +325,9 @@ def animar(gor, arm, D=0, rnd=None, bostezo_extra=0):
         kb.value = v; kb.keyframe_insert("value", frame=f + D)
 
     def boca_abierta(f, a):
-        a = max(0.0, (a - 0.05) * 0.6) if a < 1.5 else a * 0.85   # siempre abierta; hablar solo la abre mas
+        if MODO == "voz": a = max(0.0, min(1.0, a * 1.15))
+        else:
+            a = max(0.0, (a - 0.05) * 0.6) if a < 1.5 else a * 0.85   # siempre abierta; hablar solo la abre mas
         for o in (boca, lengua, encia, labio, surco, *babas): key_val(o, f, a)
         for d in dientes: key_val(d, f, a)
 
@@ -342,6 +357,10 @@ def animar(gor, arm, D=0, rnd=None, bostezo_extra=0):
         return [(max(4, d + rnd.randint(-1, 2)), max(0.2, min(0.85, a + rnd.uniform(-0.15, 0.15))))
                 for d, a in base]
 
+    if programa:     # animacion a medida (p. ej. hablar con una voz grabada)
+        fin = programa(boca_abierta, ojos, rot)
+        return dict(boca=boca, lengua=lengua, parpados=parpados, extras=dientes + ojos_obj + [encia, labio, surco, *babas],
+                    f=fin, yb=fin, fin=fin + D)
     boca_abierta(1, 0); ojos(1, 0.15)
     # 1) suspiro
     rot("Pecho", 1, 0); rot("Pecho", 14, -5); rot("Pecho", 34, 6)
@@ -823,6 +842,236 @@ if MODO == "foto":
         bpy.ops.render.render(write_still=True)
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, "gorila_monstruo.blend"))
     print("LISTO foto"); raise SystemExit
+
+if MODO == "voz":
+    # Gorila hablando con una voz grabada (wav): la boca sigue el volumen de la voz, parpadea,
+    # cierra los ojos despacio en las pausas y mueve la cabeza al hablar.
+    #   blender -b gorila.blend --python animar_hablar.py -- <carpeta> voz <voz.wav> [prueba]
+    import wave, numpy as np
+    wav_in = os.path.abspath(argv[2])
+    with wave.open(wav_in, "rb") as w:
+        sr = w.getframerate(); x = np.frombuffer(w.readframes(w.getnframes()), np.int16).astype(np.float32) / 32768.0
+        if w.getnchannels() == 2: x = x.reshape(-1, 2).mean(1)
+    # voz mas grave (de gorila): se estira la onda; un poco de saturacion le da aspereza
+    P = 0.8
+    x = np.interp(np.arange(0, len(x) - 1, P), np.arange(len(x)), x)
+    x = np.tanh(x * 2.2) / np.tanh(2.2)
+    x = np.concatenate([np.zeros(int(sr * 0.8)), x, np.zeros(int(sr * 1.2))])
+    x = x / max(1e-6, np.abs(x).max()) * 0.9
+    wav_out = os.path.join(OUT, "voz_gorila.wav")
+    with wave.open(wav_out, "wb") as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(sr)
+        w.writeframes((x * 32767).astype(np.int16).tobytes())
+    n_fr = int(len(x) / sr * FPS) + 1
+    env = np.array([np.sqrt(np.mean(x[int(i * sr / FPS):int((i + 1) * sr / FPS)] ** 2) + 1e-12) for i in range(n_fr)])
+    ref = np.percentile(env[env > 0.01], 90) if (env > 0.01).any() else 1.0
+    env = np.clip(env / ref, 0, 1.2)
+    env = np.convolve(env, [0.25, 0.5, 0.25], "same")
+    habla = env > 0.12
+    FIN_V = n_fr + 4
+    rnd = random.Random(7)
+    pausas = []
+
+    def programa(boca_abierta, ojos, rot):
+        for fr in range(1, n_fr + 1, 2):
+            boca_abierta(fr, float(min(0.9, env[fr - 1] * 0.85)) if habla[fr - 1] else 0.0)
+        boca_abierta(FIN_V, 0.0)
+        # pausas largas (> 0.5 s) a mitad del discurso: ahi cierra los ojos despacio
+        ini = None
+        for i, h in enumerate(habla):
+            if not h and ini is None: ini = i
+            if h and ini is not None:
+                if i - ini > FPS * 0.5 and ini > FPS: pausas.append((ini, i))
+                ini = None
+        lentos = set()
+        ojos(1, 0.12)
+        for a, b in pausas[1:3]:                      # dos cierres lentos de ojos
+            ojos(a, 0.12); ojos(a + 6, 1.0); ojos(b + 2, 1.0); ojos(b + 8, 0.12)
+            lentos.update(range(a - 10, b + 18))
+        # parpadeos normales
+        fr = int(FPS * 1.2)
+        while fr < FIN_V - 6:
+            if fr not in lentos:
+                ojos(fr, 0.12); ojos(fr + 2, 1.0); ojos(fr + 5, 0.12)
+            fr += rnd.randint(int(FPS * 2.2), int(FPS * 4.0))
+        ojos(FIN_V, 0.12)
+        # cabeza y pecho: asiente con el ritmo de la voz, respira
+        for fr in range(1, FIN_V + 1, 8):
+            e = float(env[min(fr, n_fr - 1)])
+            rot("Cabeza", fr, 4 * e + 2 * math.sin(fr * 0.11), 0, 5 * math.sin(fr * 0.045))
+            rot("Pecho", fr, 2.5 * math.sin(fr * 0.07) + 2 * e)
+        for lado, s in (("L", 1), ("R", -1)):
+            for k, f2 in enumerate(range(1, FIN_V + 1, 48)):
+                rot(f"Brazo.{lado}", f2, 2 * (-1) ** k, 0, s * (1 + (k % 2)))
+        return FIN_V
+
+    gor = bpy.data.objects["Gorila"]; arm = bpy.data.objects["Esqueleto"]
+    scene.frame_start, scene.frame_end = 1, FIN_V
+    res = animar(gor, arm, programa=programa)
+    # sin dientes de monstruo ni ojos blancos con venas: la cara del gorila normal
+    for o in list(res["extras"]):
+        if o.name.startswith(("Diente", "Ojo_Blanco", "Vena", "Encia", "Baba")):
+            bpy.data.objects.remove(o, do_unlink=True)
+    # ---- sin piernas (como en la foto): se borran los vertices de las piernas y se tapa el hueco
+    import bmesh
+    grupos = {g.index: g.name for g in gor.vertex_groups}
+    def peso_pierna(v):
+        return sum(g.weight for g in v.groups if grupos.get(g.group, "").startswith(("Pierna", "Espinilla", "Pie")))
+    bm = bmesh.new(); bm.from_mesh(gor.data)
+    dl = bm.verts.layers.deform.active
+    if dl is not None and not os.environ.get("CON_PIERNAS"):
+        fuera = [v for v in bm.verts if sum(w for gi, w in v[dl].items()
+                 if grupos.get(gi, "").startswith(("Pierna", "Espinilla", "Pie"))) > 0.5]
+        bmesh.ops.delete(bm, geom=fuera, context='VERTS')
+        bordes = [e for e in bm.edges if e.is_boundary]
+        if bordes:
+            r = bmesh.ops.holes_fill(bm, edges=bordes, sides=0)
+            bmesh.ops.triangulate(bm, faces=r["faces"])
+        bm.to_mesh(gor.data)
+    bm.free(); gor.data.update()
+
+    if os.environ.get("BOCA_HUECO"):     # version con hueco cortado (deja astillas en la cara)
+        # ---- boca en 3D: un hueco de verdad en la cabeza (booleano) que se abre con la voz
+        boca_p = bpy.data.objects["Boca"]
+        bpy.context.view_layer.update()
+        pts = [boca_p.matrix_world @ v.co for v in boca_p.data.vertices]
+        centro = sum(pts, Vector()) / len(pts)
+        for nombre in ("Boca", "Lengua", "Lengua_surco", "Labio"):
+            if nombre in bpy.data.objects: bpy.data.objects.remove(bpy.data.objects[nombre], do_unlink=True)
+
+        def mat_simple(nombre, rgb, rough=0.5):
+            m = bpy.data.materials.new(nombre); m.use_nodes = True
+            b = m.node_tree.nodes["Principled BSDF"]; b.inputs["Base Color"].default_value = (*rgb, 1); b.inputs["Roughness"].default_value = rough
+            for _n in ("Specular IOR Level", "Specular"):
+                if _n in b.inputs: b.inputs[_n].default_value = 0.15
+            return m
+        # interior: rojo oscuro cerca de los labios, casi negro al fondo
+        m_gar = bpy.data.materials.new("Garganta3D"); m_gar.use_nodes = True
+        nt = m_gar.node_tree; b = nt.nodes["Principled BSDF"]; b.inputs["Roughness"].default_value = 1.0
+        for _n in ("Specular IOR Level", "Specular"):
+            if _n in b.inputs: b.inputs[_n].default_value = 0.0
+        tc = nt.nodes.new("ShaderNodeTexCoord"); sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+        rmp = nt.nodes.new("ShaderNodeValToRGB")
+        rmp.color_ramp.elements[0].position = 0.0; rmp.color_ramp.elements[0].color = (0.32, 0.03, 0.05, 1)
+        rmp.color_ramp.elements[1].position = 0.55; rmp.color_ramp.elements[1].color = (0.005, 0.0, 0.0, 1)
+        # borde de los labios oscuro (pegado a la cara), luego rojo y al fondo negro
+        rmp.color_ramp.elements[0].color = (0.006, 0.005, 0.005, 1)
+        _e = rmp.color_ramp.elements.new(0.16); _e.color = (0.012, 0.01, 0.011, 1)
+        _e = rmp.color_ramp.elements.new(0.08); _e.color = (0.006, 0.005, 0.005, 1)
+        # boca negra lisa (como la referencia): sin luz ni brillos en las paredes
+        _em2 = nt.nodes.new("ShaderNodeEmission"); _em2.inputs["Color"].default_value = (0, 0, 0, 1)
+        nt.links.new(_em2.outputs[0], nt.nodes["Material Output"].inputs["Surface"])
+        mr = nt.nodes.new("ShaderNodeMapRange"); mr.inputs["From Min"].default_value = -0.7; mr.inputs["From Max"].default_value = 0.5
+        nt.links.new(tc.outputs["Object"], sep.inputs[0]); nt.links.new(sep.outputs["Y"], mr.inputs["Value"])
+        nt.links.new(mr.outputs["Result"], rmp.inputs["Fac"]); nt.links.new(rmp.outputs["Color"], b.inputs["Base Color"])
+
+        ANCHO, ALTO_MAX, HONDO = 0.13, 0.09, 0.12
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=16, radius=1.0)
+        hueco = bpy.context.active_object; hueco.name = "Boca_hueco"
+        tc.object = hueco      # el degradado de la garganta se mide desde el hueco (adelante rojo, al fondo negro)
+        hueco.data.materials.append(m_gar)
+        hueco.location = centro + Vector((0, 0.05, 0.07))        # metido dentro de la cara
+        hueco.scale = (ANCHO, HONDO, 0.004)
+        hueco.display_type = 'WIRE'; hueco.hide_render = True
+        # lengua y dientes de arriba dentro del hueco (se mueven y se abren con el)
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=12, radius=1.0)
+        lengua3 = bpy.context.active_object; lengua3.name = "Lengua3D"
+        lengua3.data.materials.append(mat_simple("Lengua3D", (0.55, 0.14, 0.18), 0.7))
+        lengua3.parent = hueco; lengua3.location = (0, 0.42, -0.7); lengua3.scale = (0.7, 0.42, 0.38)
+        lengua3.hide_render = True; lengua3.hide_viewport = True     # como la referencia: boca negra, sin lengua
+        # fondo negro dentro del hueco: tapa el interior de la cabeza (boca negra como la referencia)
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=12, radius=1.0)
+        fondo = bpy.context.active_object; fondo.name = "Boca_fondo"
+        m_neg = bpy.data.materials.new("Boca_negro"); m_neg.use_nodes = True
+        _nt = m_neg.node_tree; _nt.nodes.remove(_nt.nodes["Principled BSDF"])
+        _em = _nt.nodes.new("ShaderNodeEmission"); _em.inputs["Color"].default_value = (0, 0, 0, 1)
+        _nt.links.new(_em.outputs[0], _nt.nodes["Material Output"].inputs["Surface"])
+        fondo.data.materials.append(m_neg)
+        fondo.parent = hueco; fondo.location = (0, 0.12, 0); fondo.scale = (0.86, 0.86, 0.86)
+        bpy.ops.object.shade_smooth()
+        m_d = mat_simple("Diente3D", (0.92, 0.9, 0.82), 0.3)
+        for k in range(0):     # sin dientes: con la boca cerrada asomaban como una raya blanca
+            x = -0.55 + k * 0.22
+            bpy.ops.mesh.primitive_cube_add(size=1.0)
+            d = bpy.context.active_object; d.name = f"Diente3D_{k}"; d.data.materials.append(m_d)
+            d.parent = hueco; d.location = (x * 0.9, -0.28 + 0.25 * abs(x), 0.62); d.scale = (0.16, 0.1, 0.28)
+            bev = d.modifiers.new("b", 'BEVEL'); bev.width = 0.02; bev.segments = 2
+        hueco.parent = arm; hueco.parent_type = 'BONE'; hueco.parent_bone = "Torso"
+        hueco.matrix_parent_inverse = (arm.matrix_world @ arm.pose.bones["Torso"].matrix @ Matrix.Translation((0, arm.data.bones["Torso"].length, 0))).inverted()
+        # el hueco necesita una copia visible de sus caras: el booleano las usa como paredes de la boca
+        # las paredes de la boca usan este material; el contorno (ultimo hueco) tiene que seguir siendo el ultimo
+        ultimo = gor.data.materials[len(gor.data.materials) - 1]
+        # el contorno suma 4 al indice de material: se rellena con contornos y la garganta va despues
+        for _ in range(3): gor.data.materials.append(ultimo)
+        gor.data.materials.append(m_gar)
+        bol = gor.modifiers.new("Boca3D", 'BOOLEAN')
+        bol.operation = 'DIFFERENCE'; bol.object = hueco; bol.solver = os.environ.get('SOLVER', 'FLOAT')
+        if hasattr(bol, "material_mode"): bol.material_mode = 'TRANSFER'
+        i_c = list(gor.modifiers).index(gor.modifiers["Contorno"]) if "Contorno" in gor.modifiers else None
+        if i_c is not None:
+            bpy.context.view_layer.objects.active = gor
+            bpy.ops.object.modifier_move_to_index(modifier="Boca3D", index=i_c)
+        # abrir y cerrar con la voz
+        for fr in range(1, FIN_V + 1, 2):
+            i = min(fr - 1, n_fr - 1)
+            a = float(min(1.0, env[i] / 1.1)) if habla[i] else 0.0
+            hueco.scale = (ANCHO * (1 + 0.08 * a), HONDO, max(0.03, ALTO_MAX * a))
+            hueco.keyframe_insert("scale", frame=fr)
+            cerrada = a < 0.18     # boca cerrada: sin hueco (se ve la boca normal de la cara)
+            bol.show_render = bol.show_viewport = not cerrada
+            bol.keyframe_insert("show_render", frame=fr); bol.keyframe_insert("show_viewport", frame=fr)
+            fondo.hide_render = cerrada; fondo.keyframe_insert("hide_render", frame=fr)
+            hueco.scale = (ANCHO, HONDO, 0.004); hueco.keyframe_insert("scale", frame=FIN_V)
+    else:
+        # boca negra plana pegada a la cara (como la referencia): se abre a lo ancho de toda la boca
+        for nombre in ("Labio",):
+            if nombre in bpy.data.objects: bpy.data.objects.remove(bpy.data.objects[nombre], do_unlink=True)
+        boca_p = bpy.data.objects["Boca"]
+        m_neg = bpy.data.materials.new("Boca_negro"); m_neg.use_nodes = True
+        _nt = m_neg.node_tree; _nt.nodes.remove(_nt.nodes["Principled BSDF"])
+        _em = _nt.nodes.new("ShaderNodeEmission"); _em.inputs["Color"].default_value = (0, 0, 0, 1)
+        _nt.links.new(_em.outputs[0], _nt.nodes["Material Output"].inputs["Surface"])
+        boca_p.data.materials.clear(); boca_p.data.materials.append(m_neg)
+        lenguas = [bpy.data.objects[n] for n in ("Lengua", "Lengua_surco") if n in bpy.data.objects]
+        if lenguas:
+            m_l = bpy.data.materials.new("Lengua_rosa"); m_l.use_nodes = True
+            _b = m_l.node_tree.nodes["Principled BSDF"]; _b.inputs["Base Color"].default_value = (0.78, 0.25, 0.3, 1)
+            _b.inputs["Roughness"].default_value = 0.55
+            lenguas[0].data.materials[0] = m_l
+        for fr in range(1, FIN_V + 1, 2):
+            i = min(fr - 1, n_fr - 1)
+            cerrada = bool(not habla[i] or env[i] < 0.18)
+            boca_p.hide_render = cerrada; boca_p.keyframe_insert("hide_render", frame=fr)
+            for _l in lenguas:      # la lengua se ve solo con la boca abierta
+                _l.hide_render = cerrada; _l.keyframe_insert("hide_render", frame=fr)
+    if arm.animation_data and arm.animation_data.action:
+        arm.animation_data.action.name = "Hablar_voz"
+    scene.render.resolution_x, scene.render.resolution_y = 1080, 1080
+    scene.eevee.taa_render_samples = 24
+    cam.data.lens = 70
+    def plano(fr, cam_loc, tgt_loc):
+        cam.location = cam_loc; cam.keyframe_insert("location", frame=fr)
+        tgt.location = tgt_loc; tgt.keyframe_insert("location", frame=fr)
+    plano(1, (1.3, -8.4, 3.2), (0, -0.1, 2.8))
+    plano(int(FIN_V * 0.45), (0.9, -6.2, 3.4), (0, -0.2, 3.15))
+    plano(FIN_V, (0.6, -5.4, 3.45), (0, -0.2, 3.2))
+    # la voz en la linea de tiempo, para que salga en el video
+    ed = scene.sequence_editor_create()
+    col = ed.strips if hasattr(ed, "strips") else ed.sequences
+    col.new_sound("Voz", wav_out, 1, 1)
+    scene.render.ffmpeg.audio_codec = 'AAC'
+    scene.render.ffmpeg.audio_bitrate = 192
+    scene.render.ffmpeg.audio_channels = 'MONO'
+    if len(argv) > 3 and argv[3] == "prueba":
+        a = next(iter(sorted(set(range(1, FIN_V)), key=lambda i: -env[min(i, n_fr - 1)])))
+        for fr in (20, a, (pausas[1][0] + 10) if len(pausas) > 1 else 60, FIN_V - 10):
+            scene.frame_set(fr)
+            scene.render.filepath = os.path.join(OUT, f"voz_prueba_{fr:03d}.png")
+            bpy.ops.render.render(write_still=True)
+        print("LISTO prueba voz", pausas); raise SystemExit
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, "gorila_hablando_voz.blend"))
+    render_video("gorila_hablando_voz.mp4")
+    print("LISTO voz", FIN_V); raise SystemExit
 
 # ---------- un solo gorila ----------
 gor = bpy.data.objects["Gorila"]

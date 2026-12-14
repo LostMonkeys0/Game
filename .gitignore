@@ -25,3 +25,28 @@ desktop.ini
 
 # APK compilados
 Builds/
+
+# Videos y fotos de prueba (se quedan en el PC, no se suben)
+*.mp4
+*.webm
+/*.wav
+/vista_*.png
+/color_*.png
+/colores.png
+/exhibicion_*.png
+/gorila_monstruo*.png
+/monstruo_*.png
+
+# Lo que exportan los scripts de Blender (el proyecto de Unity ya lo lleva en Unity/Assets/Gorila)
+Unity/*.fbx
+Unity/*.glb
+Unity/*.blend
+Unity/*.png
+Unity/Scripts/
+Unity/Editor/
+Unity/EditorXR/
+Unity/Shaders/
+Unity/Texturas/
+
+# Notas sueltas
+Claude67.*/
