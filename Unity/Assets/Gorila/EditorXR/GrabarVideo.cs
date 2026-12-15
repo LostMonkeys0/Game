@@ -167,15 +167,20 @@ public static class GrabarVideo
     static void EmpezarPersecucion()
     {
         Empezar(4, "Te persigue");
-        Vector3 mejor = mon.transform.position; float mejorD = 0f;
-        for (int i = 0; i < 80; i++)
+        Vector3 mejor = mon.transform.position; float mejorD = 0f, mejorFalla = 0f; Vector3 falla = mejor;
+        Vector3 pie = puntoFijo ?? ojosJugador.position;
+        if (NavMesh.SamplePosition(pie, out var hp, 3f, NavMesh.AllAreas)) pie = hp.position;
+        for (int i = 0; i < 400; i++)
         {
             var p = NivelBunker.Instancia.PuntoAleatorio();
             var camino = new NavMeshPath();
-            if (!NavMesh.CalculatePath(p, ojosJugador.position, NavMesh.AllAreas, camino) || camino.status != NavMeshPathStatus.PathComplete) continue;
+            if (!NavMesh.CalculatePath(p, pie, NavMesh.AllAreas, camino) || camino.status != NavMeshPathStatus.PathComplete) continue;
             float largo = 0f; for (int k = 1; k < camino.corners.Length; k++) largo += Vector3.Distance(camino.corners[k - 1], camino.corners[k]);
-            if (largo >= 20f && largo <= 34f && Plano(p - ojosJugador.position).magnitude >= 14f) { mejor = p; mejorD = largo; break; }
+            float recta = Plano(p - pie).magnitude;
+            if (largo >= 20f && largo <= 34f && recta >= 14f) { mejor = p; mejorD = largo; break; }
+            if (largo <= 40f && recta > mejorFalla) { mejorFalla = recta; falla = p; }   // si no, el más lejano en línea recta
         }
+        if (mejorD == 0f && mejorFalla > 0f) { mejor = falla; mejorD = mejorFalla; }
         agente.Warp(mejor);
         typeof(MonstruoIA).GetMethod("EmpezarPersecucion", PRIV).Invoke(mon, null);
         Debug.Log("GORILA VIDEO persecución desde " + mejorD.ToString("F0") + " m");
@@ -212,12 +217,14 @@ public static class GrabarVideo
 
     static void Capturar()
     {
+        if (cuadro == 0) MezclaAudio.Iniciar();
         cam.Render();
         RenderTexture.active = rt;
         tex.ReadPixels(new Rect(0, 0, ANCHO, ALTO), 0, 0);
         tex.Apply();
         RenderTexture.active = null;
         File.WriteAllBytes(Path.Combine(carpeta, cuadro.ToString("D5") + ".jpg"), tex.EncodeToJPG(92));
+        MezclaAudio.Cuadro(cam.transform, FPS);
         cuadro++;
         if (cuadro > FPS * 75) { Debug.Log("GORILA VIDEO límite de duración"); Terminar(); }
     }
@@ -227,6 +234,7 @@ public static class GrabarVideo
         toma = 99;
         EditorApplication.update -= Paso;
         File.WriteAllLines(Path.Combine(carpeta, "..", "tomas.txt"), tomas);
+        MezclaAudio.Guardar(Path.Combine(carpeta, "..", "audio.wav"));
         Debug.Log("GORILA VIDEO listo: " + cuadro + " cuadros (" + (cuadro / (float)FPS).ToString("F1") + " s), errores=" + errores + ", asomado=" + asomado);
         Time.captureFramerate = 0;
         PonerXR(true);

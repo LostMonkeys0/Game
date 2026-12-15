@@ -57,6 +57,8 @@ public static class Sonidos
     // ------------------------------------------------------------------ reproducir
     /// true tras la pantalla negra: no suena nada más hasta el siguiente nivel.
     public static bool Mudo;
+    /// Lo usa la grabación de video del editor para mezclar el sonido; en el juego queda vacío.
+    public static System.Action<AudioSource> AlReproducir;
     static AudioSource[] pool;
     static int indice;
 
@@ -68,6 +70,7 @@ public static class Sonidos
         s.spatialBlend = 1f; s.maxDistance = alcance;
         s.clip = clip; s.volume = volumen; s.pitch = tono;
         s.Play();
+        AlReproducir?.Invoke(s);
     }
 
     public static void Reproducir2D(AudioClip clip, float volumen = 1f, float tono = 1f)
@@ -77,6 +80,7 @@ public static class Sonidos
         s.spatialBlend = 0f;
         s.clip = clip; s.volume = volumen; s.pitch = tono;
         s.Play();
+        AlReproducir?.Invoke(s);
     }
 
     /// Corta en seco todos los sonidos (pantalla negra al ser atrapado).

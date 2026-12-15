@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Monstruo en 3D</title>
+<meta name="claude:search" content="Visor 3D interactivo de un monstruo gorila negro con ojos que brillan y una boca dentada en el pecho. Se gira con el ratón o el dedo, se elige su animación (caminar, correr, agarrar, rugir...) y se puede partir a la mitad para ver su interior en rojo. Estilo de juego de terror, fondo oscuro de búnker con suelo de cuadros.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b0c0e;--ink:#e9e6e1;--dim:#8d8a86;--rojo:#c8202e;--panel:#141518}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr) 300px}
+#escena{position:relative;overflow:hidden}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+#carga{position:absolute;inset:0;display:grid;place-items:center;font:500 20px Oswald,sans-serif;letter-spacing:.02em;color:var(--dim)}
+aside{background:var(--panel);border-left:1px solid #24262b;padding:22px 18px;overflow-y:auto}
+h1{font:700 40px/1.05 Oswald,sans-serif;margin:0 0 6px;color:#fff}
+p{margin:0 0 18px;color:var(--dim);font-size:14px}
+h2{font:500 15px Oswald,sans-serif;margin:20px 0 8px;color:var(--dim)}
+.anims{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+button{font:600 15px Inter,sans-serif;min-height:44px;border-radius:8px;border:1px solid #2c2f35;background:#1c1e22;color:var(--ink);cursor:pointer}
+button:hover{border-color:#4a4e56}
+button[aria-pressed=true]{background:var(--rojo);border-color:var(--rojo);color:#fff}
+button:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:2px}
+#corte{width:100%;margin-top:4px}
+label{display:flex;justify-content:space-between;font-size:14px;color:var(--dim);margin-top:6px}
+input[type=range]{width:100%;accent-color:var(--rojo);height:32px}
+.vistas{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+small{display:block;margin-top:18px;color:var(--dim);font-size:13px}
+@media(max-width:760px){body{grid-template-columns:1fr;grid-template-rows:58vh auto;overflow:auto}aside{border-left:0;border-top:1px solid #24262b}h1{font-size:32px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="escena"><div id="carga">Cargando el monstruo…</div></div>
+<aside>
+  <h1>El monstruo</h1>
+  <p>Arrastra para girarlo, rueda o pellizca para acercarte.</p>
+  <h2>Animación</h2>
+  <div class="anims" id="anims"></div>
+  <label for="vel">Velocidad <span id="velTxt">1×</span></label>
+  <input id="vel" type="range" min="0.1" max="1.5" step="0.05" value="1">
+  <h2>Corte</h2>
+  <button id="corte" aria-pressed="false">Partir a la mitad</button>
+  <h2>Vista</h2>
+  <div class="vistas">
+    <button data-v="frente">Frente</button>
+    <button data-v="lado">Lado</button>
+    <button data-v="tres">3/4</button>
+  </div>
+  <small>Modelo del juego LostMonkeys, exportado de Blender con sus 7 animaciones.</small>
+</aside>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const NOMBRES = {Idle:'Quieto', Caminar:'Caminar', Correr:'Correr', Agarrar:'Agarrar', Morder:'Morder', Lanzar:'Lanzar', Rugir:'Rugir'};
+const ORDEN = ['Idle','Caminar','Correr','Agarrar','Morder','Lanzar','Rugir'];
+// avance del pie apoyado, en unidades del modelo por segundo: el suelo se mueve igual
+const AVANCE = {Caminar:3.57, Correr:8.73};
+
+const cont = document.getElementById('escena'), carga = document.getElementById('carga');
+const ren = new THREE.WebGLRenderer({antialias:true});
+ren.setPixelRatio(Math.min(devicePixelRatio, 2));
+ren.outputEncoding = THREE.sRGBEncoding;
+ren.toneMapping = THREE.ACESFilmicToneMapping; ren.toneMappingExposure = 1.1;
+ren.shadowMap.enabled = true; ren.shadowMap.type = THREE.PCFSoftShadowMap;
+ren.localClippingEnabled = true;
+cont.appendChild(ren.domElement);
+
+const esc = new THREE.Scene();
+esc.background = new THREE.Color(0x0b0c0e);
+esc.fog = new THREE.Fog(0x0b0c0e, 14, 34);
+const cam = new THREE.PerspectiveCamera(38, 1, 0.1, 200);
+const ctl = new THREE.OrbitControls(cam, ren.domElement);
+ctl.enableDamping = true; ctl.target.set(0, 1.6, 0); ctl.minDistance = 2.5; ctl.maxDistance = 22;
+ctl.maxPolarAngle = Math.PI * 0.53;
+
+esc.add(new THREE.HemisphereLight(0x9aa6c0, 0x2a1d1a, 0.55));
+const sol = new THREE.DirectionalLight(0xfff1e0, 2.2);
+sol.position.set(5, 8, 6); sol.castShadow = true; sol.shadow.mapSize.set(2048, 2048);
+Object.assign(sol.shadow.camera, {left:-5, right:5, top:6, bottom:-2, near:1, far:25});
+esc.add(sol);
+const contra = new THREE.DirectionalLight(0xff6a50, 1.2); contra.position.set(-6, 5, -6); esc.add(contra);
+
+// suelo de cuadros de 1 unidad que se desliza cuando camina o corre
+const tc = document.createElement('canvas'); tc.width = tc.height = 64;
+const g = tc.getContext('2d'); g.fillStyle = '#17181b'; g.fillRect(0,0,64,64); g.fillStyle = '#212328'; g.fillRect(0,0,32,32); g.fillRect(32,32,32,32);
+const tex = new THREE.CanvasTexture(tc); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(40, 40);
+tex.magFilter = THREE.NearestFilter; tex.encoding = THREE.sRGBEncoding;
+const suelo = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.MeshStandardMaterial({map:tex, roughness:0.9}));
+suelo.rotation.x = -Math.PI / 2; suelo.receiveShadow = true; esc.add(suelo);
+
+const plano = new THREE.Plane(new THREE.Vector3(-1, 0, 0), 0);   // deja la mitad x <= 0
+let cortado = false, mezclador = null, acciones = {}, actual = null, vel = 1;
+const mats = [];
+
+const vistas = {
+  frente: [0, 2.2, 9.5], lado: [10, 2.2, 0.6], tres: [6.5, 3, 7.5]
+};
+function vista(v){ cam.position.set(...vistas[v]); ctl.target.set(0, 1.6, 0); ctl.update(); }
+
+new THREE.GLTFLoader().load('monstruo.json', gltf => {
+  const m = gltf.scene;
+  m.traverse(o => {
+    if (!o.isMesh) return;
+    o.castShadow = true; o.frustumCulled = false;
+    const lista = Array.isArray(o.material) ? o.material : [o.material];
+    lista.forEach(mt => {
+      if (mats.includes(mt)) return;
+      mats.push(mt);
+      // solo el cuerpo es macizo; el contorno (casco invertido), la raja, los dientes y los ojos quedan como vienen
+      if (!['Cuerpo','Pelo','Cara','Muneca'].includes(mt.name)) return;
+      mt.side = THREE.DoubleSide;
+      // por dentro (caras de atrás) se pinta rojo carne: con el corte parece macizo
+      mt.onBeforeCompile = s => {
+        s.fragmentShader = s.fragmentShader.replace('#include <dithering_fragment>',
+          '#include <dithering_fragment>\n if(!gl_FrontFacing) gl_FragColor = vec4(0.30,0.018,0.028,1.0);');
+      };
+      mt.needsUpdate = true;
+    });
+  });
+  esc.add(m);
+  mezclador = new THREE.AnimationMixer(m);
+  gltf.animations.forEach(c => { acciones[c.name] = mezclador.clipAction(c); });
+  const caja = document.getElementById('anims');
+  caja.innerHTML = ORDEN.filter(n => acciones[n]).map(n => `<button data-a="${n}" aria-pressed="false">${NOMBRES[n]}</button>`).join('');
+  caja.addEventListener('click', e => { const b = e.target.closest('button'); if (b) poner(b.dataset.a); });
+  carga.remove();
+  poner('Caminar');
+}, x => {
+  carga.textContent = 'Cargando el monstruo… ' + (x.total ? Math.round(x.loaded / x.total * 100) + ' %' : (x.loaded / 1048576).toFixed(1) + ' MB');
+}, () => { carga.textContent = 'No se pudo cargar el modelo.'; });
+
+function poner(n){
+  const a = acciones[n]; if (!a) return;
+  if (actual && actual !== a) actual.fadeOut(0.25);
+  a.reset().setEffectiveTimeScale(vel).setEffectiveWeight(1).fadeIn(actual ? 0.25 : 0).play();
+  actual = a; actual.nombre = n;
+  document.querySelectorAll('[data-a]').forEach(b => b.setAttribute('aria-pressed', b.dataset.a === n));
+}
+
+const bCorte = document.getElementById('corte');
+bCorte.addEventListener('click', () => {
+  cortado = !cortado;
+  mats.forEach(mt => { mt.clippingPlanes = cortado ? [plano] : []; mt.needsUpdate = true; });
+  bCorte.setAttribute('aria-pressed', cortado);
+  bCorte.textContent = cortado ? 'Unir otra vez' : 'Partir a la mitad';
+  if (cortado) vista('lado');
+});
+document.querySelectorAll('[data-v]').forEach(b => b.addEventListener('click', () => vista(b.dataset.v)));
+const rv = document.getElementById('vel'), vt = document.getElementById('velTxt');
+rv.addEventListener('input', () => { vel = +rv.value; vt.textContent = vel.toFixed(2).replace(/\.?0+$/, '') + '×'; if (actual) actual.setEffectiveTimeScale(vel); });
+
+function tam(){ const w = cont.clientWidth, h = cont.clientHeight; ren.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+const ro = new ResizeObserver(tam); ro.observe(cont);
+vista('tres');
+
+const reloj = new THREE.Clock();
+ren.setAnimationLoop(() => {
+  const dt = Math.min(reloj.getDelta(), 0.05);
+  if (mezclador) mezclador.update(dt * 1);
+  const av = actual && AVANCE[actual.nombre];
+  if (av) tex.offset.y -= av * vel * dt / 2;   // el monstruo mira a +Z: el suelo va hacia -Z (2 unidades por cuadro de textura)
+  ctl.update(); ren.render(esc, cam);
+});
+}
+</script>
+</body>
+</html>
