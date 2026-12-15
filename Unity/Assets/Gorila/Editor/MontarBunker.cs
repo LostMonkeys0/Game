@@ -56,6 +56,10 @@ public static class MontarBunker
             if (lz) Object.DestroyImmediate(lz);
         }
 
+        // cajas, barriles, conos y TNT: objetos sueltos que el monstruo rompe si se atora
+        SepararRompibles.Separar(mapa, carpeta + "/EscenaBunker_Rompibles.asset");
+        Physics.SyncTransforms();
+
         // 3) NavMesh horneado ahora (en las Quest tardaría mucho hornearlo al empezar)
         var sup = mapa.GetComponent<NavMeshSurface>();
         if (sup == null) sup = mapa.AddComponent<NavMeshSurface>();
@@ -158,6 +162,17 @@ public static class MontarBunker
         imp.SaveAndReimport();
     }
 
+    /// Solo brillo, filtro y calidad, sin volver a montar la escena.
+    [MenuItem("Gorila VR/Ajustar brillo y calidad")]
+    public static void SoloImagen()
+    {
+        string mat = AssetDatabase.GUIDToAssetPath(AssetDatabase.FindAssets("Efectos_imagen t:VolumeProfile")[0]);
+        mat = mat.Substring(0, mat.LastIndexOf('/') + 1);
+        AjustarGraficos(); PonerFiltroVHS(mat); PerfilImagen(mat + "Efectos_imagen.asset");
+        AssetDatabase.SaveAssets();
+        Debug.Log("GORILA imagen ajustada en " + mat);
+    }
+
     // más luces por objeto; en PC sombras suaves de las luces del techo (en las Quest no, para que vaya fluido)
     static void AjustarGraficos()
     {
@@ -172,6 +187,7 @@ public static class MontarBunker
             var p2 = so.FindProperty("m_AdditionalLightsShadowmapResolution"); if (p2 != null && pc) p2.intValue = 4096;
             var p3 = so.FindProperty("m_SoftShadowsSupported"); if (p3 != null && pc) p3.boolValue = true;
             so.ApplyModifiedProperties();
+            urp.renderScale = 1f; urp.msaaSampleCount = pc ? 4 : 2;      // resolución completa y bordes sin dientes de sierra
             EditorUtility.SetDirty(urp);
         }
     }
@@ -183,11 +199,11 @@ public static class MontarBunker
         if (p == null) { p = ScriptableObject.CreateInstance<UnityEngine.Rendering.VolumeProfile>(); AssetDatabase.CreateAsset(p, ruta); }
         if (!p.TryGet(out Bloom bloom)) { bloom = p.Add<Bloom>(true); AssetDatabase.AddObjectToAsset(bloom, p); }
         bloom.active = true;
-        bloom.threshold.Override(0.85f); bloom.intensity.Override(0.9f); bloom.scatter.Override(0.65f);
+        bloom.threshold.Override(0.85f); bloom.intensity.Override(0.6f); bloom.scatter.Override(0.65f);
         if (!p.TryGet(out Tonemapping tono)) { tono = p.Add<Tonemapping>(true); AssetDatabase.AddObjectToAsset(tono, p); }
         tono.mode.Override(TonemappingMode.Neutral);
         if (!p.TryGet(out ColorAdjustments color)) { color = p.Add<ColorAdjustments>(true); AssetDatabase.AddObjectToAsset(color, p); }
-        color.postExposure.Override(0.25f); color.contrast.Override(14f); color.saturation.Override(-8f);
+        color.postExposure.Override(0.65f); color.contrast.Override(12f); color.saturation.Override(6f);
         EditorUtility.SetDirty(p);
         return p;
     }
@@ -201,7 +217,7 @@ public static class MontarBunker
         var m = AssetDatabase.LoadAssetAtPath<Material>(ruta);
         if (m == null) { m = new Material(shader); AssetDatabase.CreateAsset(m, ruta); }
         m.shader = shader;
-        m.SetFloat("_Intensidad", 0.45f);
+        m.SetFloat("_Intensidad", 0.12f);   // solo un toque: más fuerte emborrona y oscurece
         EditorUtility.SetDirty(m);
 
         foreach (var g in AssetDatabase.FindAssets("t:UniversalRendererData").Select(AssetDatabase.GUIDToAssetPath).Where(p => p.StartsWith("Assets/")))

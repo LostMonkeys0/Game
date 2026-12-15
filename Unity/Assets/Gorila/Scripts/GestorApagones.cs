@@ -1,5 +1,5 @@
 // Apagones: de vez en cuando se va la luz de todo el nivel. Durante el apagón los monstruos
-// corren más y se oyen gritos. Solo la luz verde de la SALIDA sigue encendida.
+// corren más. Solo la luz verde de la SALIDA sigue encendida.
 using System.Collections;
 using UnityEngine;
 

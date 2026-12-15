@@ -3,6 +3,7 @@
 //   Investigar -> oyeron un ruido (por los pasillos, no a través de paredes) y van a mirar.
 //   Perseguir  -> te VEN (rayo de visión: las paredes tapan) -> gritan y corren a por ti.
 //   Buscar     -> te perdieron de vista: van a donde te vieron por última vez y buscan alrededor.
+// Si se queda atorado (no avanza aunque quiere), destroza la caja o el barril que le estorba (Rompible.cs).
 //   Atacar     -> te agarran, te muerden y te lanzan.
 // Tipos: Acechador (normal), Chillón (ciego, oye muchísimo y llama a los demás con un grito),
 //        Bruto (grande, lento, ve muy lejos).
@@ -63,6 +64,28 @@ public class MonstruoIA : MonoBehaviour
     // la boca del pecho (blend shape "Abrir"): respira despacio, se abre al rugir y al atacar
     readonly List<(SkinnedMeshRenderer r, int i)> bocas = new List<(SkinnedMeshRenderer, int)>();
     float abrirBoca;
+
+    // la voz sale del propio monstruo y se mueve con él. El volumen baja en línea recta hasta CERO
+    // a los "alcance" metros: de lejos no se le oye nada, de cerca sí
+    const float OIR_PASOS = 14f, OIR_GRUNIDO = 14f, OIR_GRITO = 22f;
+    AudioSource voz;
+    float proximoGritoCaza;
+
+    void Hablar(AudioClip clip, float volumen, float t, float alcance)
+    {
+        if (clip == null || Sonidos.Mudo) return;
+        if (voz == null)
+        {
+            voz = new GameObject("Voz").AddComponent<AudioSource>();
+            voz.transform.SetParent(transform, false);
+            voz.transform.localPosition = Vector3.up * 1.7f;
+            voz.playOnAwake = false; voz.dopplerLevel = 0f; voz.spatialBlend = 1f;
+            voz.rolloffMode = AudioRolloffMode.Linear; voz.minDistance = 2f;
+        }
+        voz.clip = clip; voz.volume = volumen; voz.pitch = t; voz.maxDistance = alcance;
+        voz.Play();
+        Sonidos.AlReproducir?.Invoke(voz);
+    }
 
     void Awake()
     {
@@ -131,7 +154,7 @@ public class MonstruoIA : MonoBehaviour
         {
             agente.isStopped = true;
             Reproducir("Rugir");
-            Sonidos.Reproducir(tipo == TipoMonstruo.Chillon ? Sonidos.Grito : Sonidos.Rugido, transform.position, 1f, tono, 60f);
+            Hablar(tipo == TipoMonstruo.Chillon ? Sonidos.Grito : Sonidos.Rugido, 1f, tono, OIR_GRITO);
             yield return new WaitForSeconds(2f);
             agente.isStopped = false;
         }
@@ -189,9 +212,17 @@ public class MonstruoIA : MonoBehaviour
                 if (!pausa && Time.time >= proximoRepath)
                 {
                     proximoRepath = Time.time + 0.2f;
-                    agente.SetDestination(ve ? suelo : ultimaVista);
+                    metaPedida = ve ? suelo : ultimaVista;
+                    agente.SetDestination(metaPedida);
                 }
                 float d = Plano(transform.position - suelo).magnitude;
+                // mientras te persigue no para de gritar y rugir, sin dejar de correr; cuanto más cerca, más seguido
+                if (!pausa && Time.time >= proximoGritoCaza)
+                {
+                    proximoGritoCaza = Time.time + Mathf.Lerp(1.8f, 3.2f, d / 15f) * Random.Range(0.85f, 1.2f);
+                    bool ruge = Random.value < (tipo == TipoMonstruo.Bruto ? 0.7f : tipo == TipoMonstruo.Chillon ? 0.1f : 0.4f);
+                    Hablar(ruge ? Sonidos.Rugido : Sonidos.Grito, 1f, tono * Random.Range(0.88f, 1.15f), OIR_GRITO);
+                }
                 if (d <= distanciaAtaque * escala && (ve || d < 1.2f)) { StartCoroutine(Atacar()); return; }
                 if (!ve && tiempoSinVer > 3f) EmpezarBusqueda(ultimaVista);
                 break;
@@ -205,6 +236,8 @@ public class MonstruoIA : MonoBehaviour
                 }
                 break;
         }
+
+        VigilarAtasco(dt, ve, suelo);
 
         // velocidad según el estado (en los apagones corren más)
         float v = estado == Estado.Perseguir ? velocidadCorrer
@@ -246,7 +279,7 @@ public class MonstruoIA : MonoBehaviour
                 float fuerza = (tipo == TipoMonstruo.Bruto ? 1f : 0.7f) * (corre ? 1.15f : 0.85f);
                 Vector3 lado = transform.right * ((cuarto & 2) == 0 ? -0.35f : 0.35f) * escala;
                 Sonidos.Reproducir(mano ? Sonidos.PasoMano : Sonidos.PasoPie, transform.position + lado + transform.forward * (mano ? 0.5f : -0.3f) * escala,
-                                   fuerza * Random.Range(0.85f, 1.05f), tono * Random.Range(0.93f, 1.07f), 22f);
+                                   fuerza * Random.Range(0.85f, 1.05f), tono * Random.Range(0.93f, 1.07f), OIR_PASOS, hastaCero: true);
             }
         }
         else ultimoCuarto = -1;
@@ -260,7 +293,7 @@ public class MonstruoIA : MonoBehaviour
         if (estado == Estado.Patrulla && Time.time >= proximoGrunido)
         {
             proximoGrunido = Time.time + Random.Range(7f, 16f);
-            Sonidos.Reproducir(Sonidos.Grunido, transform.position + Vector3.up * 1.6f * escala, 0.8f, tono * Random.Range(0.9f, 1.1f), 25f);
+            Hablar(Sonidos.Grunido, 0.9f, tono * Random.Range(0.9f, 1.1f), OIR_GRUNIDO);
         }
     }
 
@@ -288,7 +321,7 @@ public class MonstruoIA : MonoBehaviour
                 break;
             case 1:   // sale despacito hasta que se le ve media cabeza
                 if (Llego()) { faseAsomo = 2; tAsomo = Random.Range(3.5f, 6.5f); agente.isStopped = true;
-                               Sonidos.Reproducir(Sonidos.Grunido, transform.position + Vector3.up * 1.6f * escala, 0.45f, tono * 0.85f, 18f); }
+                               Hablar(Sonidos.Grunido, 0.5f, tono * 0.85f, OIR_GRUNIDO); }
                 break;
             case 2:   // te mira sin moverse
                 if (tAsomo <= 0f) { faseAsomo = 3; agente.isStopped = false; IrA(escondite); }
@@ -391,6 +424,44 @@ public class MonstruoIA : MonoBehaviour
         return total;
     }
 
+    // ------------------------------------------------------------------ atascos
+    Vector3 posAtasco; float tAtasco, proximoRomper;
+    public int Rotos { get; private set; }
+
+    // quiere moverse y lleva 1,5 s sin avanzar: rompe lo que tiene delante
+    void VigilarAtasco(float dt, bool ve, Vector3 suelo)
+    {
+        bool mirando = estado == Estado.Asomarse && faseAsomo == 2;
+        bool quiere = !pausa && !mirando && (!Llego() || (estado == Estado.Perseguir && ve));
+        if (!quiere || Plano(transform.position - posAtasco).magnitude > 0.4f)
+        { posAtasco = transform.position; tAtasco = 0f; return; }
+        tAtasco += dt;
+        if (tAtasco < 1.5f || Time.time < proximoRomper) return;
+
+        var r = Rompible.Estorbo(transform.position, metaPedida, 1.9f * Mathf.Max(1f, escala));
+        if (r) { StartCoroutine(Destrozar(r)); return; }
+        // no hay nada que romper: que busque otro camino en vez de quedarse ahí parado
+        if (tAtasco > 4f && estado != Estado.Perseguir) { tAtasco = 0f; agente.isStopped = false; estado = Estado.Patrulla; espera = 0f; NuevoPuntoPatrulla(); }
+    }
+
+    IEnumerator Destrozar(Rompible r)
+    {
+        pausa = true; tAtasco = 0f; proximoRomper = Time.time + 1.2f;
+        if (agente.isOnNavMesh) agente.isStopped = true;
+        Vector3 hacia = Plano(r.transform.position - transform.position);
+        if (hacia.sqrMagnitude > 0.01f) transform.rotation = Quaternion.LookRotation(hacia);
+        if (animator) animator.speed = 1.2f;
+        Reproducir("Lanzar");
+        Hablar(Sonidos.Rugido, 1f, tono * Random.Range(1f, 1.15f), OIR_GRITO);
+        yield return new WaitForSeconds(0.45f);
+        if (r) { r.Romper(transform.position); Rotos++; }
+        yield return new WaitForSeconds(0.45f);
+        pausa = false; proximoRepath = 0f;
+        if (estado == Estado.Atacar || !agente.enabled || !agente.isOnNavMesh) yield break;
+        agente.isStopped = false;
+        if (estado != Estado.Perseguir) agente.SetDestination(metaPedida);     // por el hueco que acaba de abrir
+    }
+
     // ------------------------------------------------------------------ acciones
     void EmpezarPersecucion()
     {
@@ -404,8 +475,8 @@ public class MonstruoIA : MonoBehaviour
         proximoGrito = Time.time + 10f;
         pausa = true; agente.isStopped = true;
         Reproducir("Rugir");
-        Sonidos.Reproducir(tipo == TipoMonstruo.Bruto ? Sonidos.Rugido : Sonidos.Grito,
-                           transform.position + Vector3.up * 1.7f * escala, 1f, tono * Random.Range(0.95f, 1.05f), 55f);
+        Hablar(tipo == TipoMonstruo.Bruto ? Sonidos.Rugido : Sonidos.Grito, 1f, tono * Random.Range(0.95f, 1.05f), OIR_GRITO);
+        proximoGritoCaza = Time.time + Random.Range(2f, 3f);
         yield return new WaitForSeconds(tipo == TipoMonstruo.Chillon ? 1.1f : 0.85f);
         pausa = false;
         if (estado != Estado.Atacar) agente.isStopped = false;
@@ -420,7 +491,12 @@ public class MonstruoIA : MonoBehaviour
     void NuevoPuntoPatrulla()
     {
         Vector3 p;
-        if (NivelBunker.Instancia) p = NivelBunker.Instancia.PuntoAleatorio();
+        if (NivelBunker.Instancia)
+        {
+            // un sitio al que se pueda llegar andando (hay zonas unidas solo por escaleras)
+            p = NivelBunker.Instancia.PuntoAleatorio();
+            for (int i = 0; i < 12 && DistanciaCamino(transform.position, p) == float.MaxValue; i++) p = NivelBunker.Instancia.PuntoAleatorio();
+        }
         else p = transform.position + new Vector3(Random.Range(-15f, 15f), 0f, Random.Range(-15f, 15f));
         IrA(p);
     }
@@ -428,10 +504,14 @@ public class MonstruoIA : MonoBehaviour
     void IrA(Vector3 p)
     {
         if (NavMesh.SamplePosition(p, out var h, 3f, NavMesh.AllAreas)) p = h.position;
+        metaPedida = p;
         if (agente.isOnNavMesh) agente.SetDestination(p);
     }
 
-    bool Llego() => agente.isOnNavMesh && !agente.pathPending && agente.remainingDistance < 0.7f;
+    Vector3 metaPedida;      // adónde quería ir de verdad (si no hay paso, el agente se conforma con el borde)
+    bool FinDelCamino => agente.isOnNavMesh && !agente.pathPending && agente.remainingDistance < 0.7f;
+    bool SinPaso => FinDelCamino && Plano(metaPedida - transform.position).magnitude > 1.8f;
+    bool Llego() => FinDelCamino && !SinPaso;
 
     // Te atrapa: se te echa encima de golpe, a la cara, con un chillido de susto...
     // y corte seco a pantalla negra, silencio y un pitido en los oídos. Luego empieza el nivel otra vez.

@@ -27,6 +27,7 @@ public class NivelBunker : MonoBehaviour
         Partida.Atrapado = false;
         LuzParpadeante.Energia = 1f;
         Sonidos.Mudo = false;
+        Sonidos.Preparar();
         MonstruoIA.Todos.Clear();
         Nivel = Partida.Nivel;
         float k = Mathf.Clamp01(Nivel / 10f);
@@ -36,12 +37,16 @@ public class NivelBunker : MonoBehaviour
         foreach (var r in mapa.GetComponentsInChildren<Renderer>()) zona.Encapsulate(r.bounds);
         alturaInicio = puntoInicio ? puntoInicio.position.y : zona.max.y;
         var rnd = new System.Random(System.Environment.TickCount);
+        // ni el monstruo ni la salida pueden caer dentro de una caja o un barril
+        var cajas = new List<Bounds>();
+        foreach (var r in FindObjectsByType<Rompible>()) { var b = r.Caja; b.Expand(new Vector3(1.6f, 1.5f, 1.6f)); cajas.Add(b); }
         for (int i = 0; i < 4000 && todos.Count < 600; i++)
         {
             var p = new Vector3(Mathf.Lerp(zona.min.x, zona.max.x, (float)rnd.NextDouble()),
                                 Mathf.Lerp(zona.min.y, zona.max.y, (float)rnd.NextDouble()),
                                 Mathf.Lerp(zona.min.z, zona.max.z, (float)rnd.NextDouble()));
             if (!NavMesh.SamplePosition(p, out var hit, 2.5f, NavMesh.AllAreas)) continue;
+            if (cajas.Exists(b => b.Contains(hit.position))) continue;
             todos.Add(hit.position);
             if (hit.position.y < alturaInicio - 2f) abajo.Add(hit.position);
         }
@@ -63,7 +68,7 @@ public class NivelBunker : MonoBehaviour
     void Start()
     {
         string titulo = Nivel <= 0 ? "THE BUNKER" : "LEVEL -" + Nivel;
-        TextoHUD.Mostrar(titulo + "\n<size=40>UNDERGROUND BUNKER</size>", new Color(0.9f, 0.9f, 0.85f), 3.5f);
+        TextoHUD.Mostrar(titulo + "\n<size=40>UNDERGROUND BUNKER</size>" + (Nivel <= 0 && Partida.ETIQUETA != "" ? "\n<size=30>" + Partida.ETIQUETA + "</size>" : ""), new Color(0.9f, 0.9f, 0.85f), 3.5f);
     }
 
     // las 256 luces del mapa: algunas rotas (parpadean y chisporrotean), otras muertas; más abajo, peor
@@ -83,14 +88,18 @@ public class NivelBunker : MonoBehaviour
         }
     }
 
+    Color luzAmbiente;
+    // en los apagones también baja la luz ambiente: se tiene que notar que se va la luz
+    void Update() => RenderSettings.ambientLight = luzAmbiente * Mathf.Lerp(0.22f, 1f, LuzParpadeante.Energia);
+
     void Ambiente(float k)
     {
         RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
-        RenderSettings.ambientLight = Color.Lerp(new Color(0.12f, 0.12f, 0.13f), new Color(0.03f, 0.03f, 0.035f), k);
+        RenderSettings.ambientLight = luzAmbiente = Color.Lerp(new Color(0.26f, 0.26f, 0.28f), new Color(0.12f, 0.12f, 0.135f), k);
         RenderSettings.fog = true;
         RenderSettings.fogMode = FogMode.ExponentialSquared;
         RenderSettings.fogColor = new Color(0.015f, 0.015f, 0.018f);
-        RenderSettings.fogDensity = Mathf.Lerp(0.03f, 0.08f, k);
+        RenderSettings.fogDensity = Mathf.Lerp(0.015f, 0.04f, k);
         RenderSettings.skybox = null;
     }
 

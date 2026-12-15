@@ -28,3 +28,21 @@ blender -b gorila_monstruo.blend --python exportar_personajes_unity.py -- . mons
 ```
 
 Después copia `Unity/Monstruo.fbx` a `Unity/Assets/Gorila/` y en Unity pulsa **Gorila VR → Montar nivel búnker**.
+
+## Prototipo 0.1
+
+Estado: **prototipo**, en la rama `prototipo`. En Unity, menú **Gorila VR**:
+
+- **Crear emulador para PC**: el juego completo en Windows, sin gafas (`Builds/PC/LostMonkeys.exe`). W A S D para moverse,
+  ratón para mirar, Shift correr, Ctrl agacharse, Espacio saltar, Esc pausa.
+- **Crear APK para Quest**: `Builds/LostMonkeys_prototipo.apk`.
+
+Qué trae: un monstruo distinto por nivel, sonidos grabados (`Unity/Assets/Gorila/Resources/Sonidos`), más brillo y calidad,
+y 86 objetos que el monstruo rompe si se atora (vuelven a aparecer a los 5 minutos).
+
+Pendiente:
+
+- En las Quest, las manos de gorila están colocadas en vertical en vez de hacia delante.
+- La escalera de salida del laberinto (`LADDERZONE_MazeExit`) lleva fuera del mapa; solo está bloqueada en PC.
+- Probar en las gafas la fluidez con la calidad nueva.
+- Antes de publicar el juego: comprobar los derechos de los sonidos grabados.
