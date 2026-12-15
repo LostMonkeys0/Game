@@ -149,11 +149,12 @@ public class NivelBunker : MonoBehaviour
         if (prefabMonstruo == null) return;
         var lugares = abajo.Count > 0 ? new List<Vector3>(abajo) : new List<Vector3>(todos);
         if (lugares.Count == 0) return;
-        const int cantidad = 1;   // solo un monstruo
+        const int cantidad = 1;   // solo un monstruo por nivel
         Vector3 inicio = puntoInicio ? puntoInicio.position : Vector3.zero;
         for (int i = 0; i < cantidad; i++)
         {
-            var tipo = i == 0 ? TipoMonstruo.Acechador : i == 1 ? TipoMonstruo.Chillon : i == 2 ? TipoMonstruo.Bruto : (TipoMonstruo)Random.Range(0, 3);
+            // un monstruo distinto en cada nivel: 1 Acechador, 2 Chillón, 3 Bruto, y vuelve a empezar
+            var tipo = (TipoMonstruo)((Mathf.Max(1, Nivel) - 1 + i) % 3);
             Vector3 pos = lugares[0];
             for (int intento = 0; intento < 30; intento++)
             {
