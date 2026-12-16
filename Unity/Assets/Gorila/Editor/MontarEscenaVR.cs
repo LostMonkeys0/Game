@@ -108,7 +108,8 @@ public static class MontarEscenaVR
         if (mano == null || mando == null) return;
         mano.SetParent(mando, false);
         mano.localPosition = Vector3.zero;
-        mano.localRotation = Quaternion.Euler(-90f, 0f, 0f);   // dedos hacia delante, antebrazo hacia ti
+        mano.localRotation = Quaternion.Euler(0f, 180f, 0f);   // en la malla los dedos miran a -Z: dedos hacia delante, antebrazo hacia ti
+        mano.localScale = Vector3.one * 0.6f;                  // tamaño de una mano de verdad (a escala 1 tapan la vista)
         foreach (var c in mano.GetComponentsInChildren<Collider>()) Object.DestroyImmediate(c);
     }
 

@@ -29,9 +29,24 @@ public class TextoHUD : MonoBehaviour
         inst.inicio = Time.time; inst.duracion = segundos;
     }
 
+    /// Un fogonazo de color que se apaga solo.
+    public static void Destello(Color color, float segundos)
+    {
+        var cam = Camera.main; if (cam == null) return;
+        var canvas = CrearTexto(cam.transform, "", color, 10); canvas.name = "Destello";
+        canvas.transform.localPosition = new Vector3(0f, 0f, 0.65f); canvas.transform.localScale = Vector3.one * 0.004f;
+        canvas.gameObject.AddComponent<Image>().color = color;
+        var h = canvas.gameObject.AddComponent<TextoHUD>(); h.grupo = canvas.gameObject.AddComponent<CanvasGroup>();
+        h.inicio = Time.time; h.duracion = segundos; h.fogonazo = true;
+        Destroy(canvas.gameObject, segundos);
+    }
+
+    bool fogonazo;
+
     void Update()
     {
         float t = Time.time - inicio;
+        if (fogonazo) { grupo.alpha = 1f - t / duracion; return; }
         float a = t < 0.4f ? t / 0.4f : t > duracion - 0.8f ? Mathf.Clamp01((duracion - t) / 0.8f) : 1f;
         grupo.alpha = a;
     }

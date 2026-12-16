@@ -41,6 +41,9 @@ public class BunkerFPS : MonoBehaviour
         if (transform.position.y < -40) { cc.enabled = false; transform.position = spawn; cc.enabled = true; }
     }
 
+    // used by traps: put the player somewhere else safely
+    public void Teleport(Vector3 p) { cc.enabled = false; transform.position = p + Vector3.up * 0.1f; vy = 0; cc.enabled = true; }
+
     static void ReadInput(out Vector2 move, out Vector2 look, out bool run, out bool jump, out bool click, out bool esc)
     {
 #if ENABLE_INPUT_SYSTEM

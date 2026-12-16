@@ -2,8 +2,8 @@
 // El ratón es la cabeza, WASD mueve el cuerpo y las manos de gorila se animan solas; cada palmada
 // hace el mismo ruido que en VR, así que los monstruos te oyen igual.
 // Solo existe en la versión de PC (define LOSTMONKEYS_PC, lo pone "Gorila VR > Crear emulador para PC"):
-// el APK de las Quest no lo lleva.
-#if LOSTMONKEYS_PC
+// el APK de las Quest no lo lleva. También va con el botón Play de Unity, si no hay unas gafas conectadas.
+#if LOSTMONKEYS_PC || UNITY_EDITOR
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -30,15 +30,16 @@ public class ControlesPC : MonoBehaviour
     Quaternion giroI, giroD;
     float vy, fase;
     Vector3 inicio, seguro;      // seguro: último suelo del mapa que pisaste
-    GUIStyle titulo, texto;
+    GUIStyle titulo, texto, marcador;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
     static void Arrancar()
     {
-        Ventana();
+        if (!Application.isEditor) Ventana();
         Application.targetFrameRate = 72;         // como las Quest
         SceneManager.sceneLoaded += (e, m) =>
         {
+            if (Application.isEditor && UnityEngine.XR.XRSettings.isDeviceActive) return;      // Play con gafas: se juega en VR
             var mov = FindAnyObjectByType<MovimientoBrazosVR>();
             if (mov && !mov.GetComponent<ControlesPC>()) mov.gameObject.AddComponent<ControlesPC>();
         };
@@ -60,7 +61,7 @@ public class ControlesPC : MonoBehaviour
         manoI = Colgar("Mano_L"); manoD = Colgar("Mano_R");
         // en la malla los dedos miran a -Z: media vuelta para que apunten hacia delante y el brazo venga hacia ti
         giroI = giroD = Quaternion.Euler(0f, 180f, 0f);
-        foreach (var m in new[] { manoI, manoD }) if (m) m.localScale *= 0.6f;
+        foreach (var m in new[] { manoI, manoD }) if (m) m.localScale = Vector3.one * 0.6f;
         foreach (var b in GetComponentsInChildren<MonoBehaviour>(true))
             if (b != null && b != this && !b.GetType().Name.StartsWith("UniversalAdditional")) b.enabled = false;
         if (mov.mandoIzquierdo) mov.mandoIzquierdo.gameObject.SetActive(false);
@@ -246,13 +247,21 @@ public class ControlesPC : MonoBehaviour
 
     void OnGUI()
     {
-        if (!pausa) return;
         float u = Screen.height / 720f;
         if (titulo == null)
         {
             titulo = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold };
             texto = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.UpperCenter, richText = true };
             titulo.normal.textColor = Color.white; texto.normal.textColor = new Color(0.85f, 0.85f, 0.82f);
+        }
+        if (!pausa)
+        {
+            if (Partida.Atrapado || Recogible.Total("Key") == 0) return;
+            marcador ??= new GUIStyle(GUI.skin.label) { fontStyle = FontStyle.Bold };
+            marcador.normal.textColor = new Color(1f, 0.9f, 0.6f); marcador.fontSize = Mathf.RoundToInt(18 * u);
+            GUI.Label(new Rect(16 * u, 12 * u, Screen.width, 30 * u), "Keys " + Recogible.Cogidos("Key") + "/" + Recogible.Total("Key") + "    Coins " + Recogible.Cogidos("Coin")
+                + "    Batteries " + Recogible.Cogidos("Battery") + "    Medkits " + Recogible.Cogidos("Medkit"), marcador);
+            return;
         }
         titulo.fontSize = Mathf.RoundToInt(64 * u); texto.fontSize = Mathf.RoundToInt(22 * u);
         GUI.color = new Color(0f, 0f, 0f, 0.8f);
@@ -266,7 +275,7 @@ public class ControlesPC : MonoBehaviour
             "Shift  -  Run (loud)          Ctrl / C  -  Sneak (quiet)\n" +
             "Space  -  Jump\n" +
             "Ladders:  W  -  Climb up          S  -  Climb down\n\n" +
-            "Find the green EXIT at the bottom of the mines.\nThe monster can hear you.\n\n" +
+            "Find the green EXIT at the bottom of the mines.\nThe monsters can hear you.\nIn the maze, run and jump over the lasers and spikes: they hurt. Medkits heal you.\n\n" +
             "Esc  -  Pause          F11  -  Full screen          Q  -  Quit (in this menu)", texto);
     }
 }

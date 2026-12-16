@@ -13,7 +13,7 @@ public static class BunkerSetup
 {
     const string Root = "Assets/UndergroundBunker";
 
-    [System.Serializable] class MatInfo { public float[] color; public float metal, smooth, alpha = 1, tile; public float[] emission; public string tex, nrm; }
+    [System.Serializable] class MatInfo { public float[] color; public float metal, smooth, alpha = 1, tile, cutout, uvmapped; public float[] emission; public string tex, nrm; }
 
     [MenuItem("Tools/Underground Bunker/Build Scene")]
     public static void Build()
@@ -26,7 +26,8 @@ public static class BunkerSetup
         var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
         var map = (GameObject)PrefabUtility.InstantiatePrefab(model);
         map.name = "UndergroundBunker";
-        Transform spawn = null;
+        Transform spawn = null, mazeRespawn = null;
+        var traps = new List<Trap>();
 
         foreach (var t in map.GetComponentsInChildren<Transform>(true))
         {
@@ -44,13 +45,30 @@ public static class BunkerSetup
                     t.gameObject.AddComponent<LadderZone>();
                     Object.DestroyImmediate(r);
                 }
+                else if (t.name.StartsWith("PICKUP_"))
+                {
+                    var b = t.GetComponent<MeshFilter>().sharedMesh.bounds;
+                    var sc = t.gameObject.AddComponent<SphereCollider>(); sc.center = b.center; sc.isTrigger = true;
+                    sc.radius = Mathf.Max(b.extents.x, Mathf.Max(b.extents.y, b.extents.z)) + 0.25f;
+                    t.gameObject.AddComponent<Pickup>();
+                    continue;                                   // moves, so not static
+                }
+                else if (t.name.StartsWith("TRAP_"))
+                {
+                    var b = t.GetComponent<MeshFilter>().sharedMesh.bounds;
+                    var bc = t.gameObject.AddComponent<BoxCollider>(); bc.center = b.center; bc.isTrigger = true;
+                    bc.size = Vector3.Max(b.size, new Vector3(0.25f, 0.25f, 0.25f));
+                    traps.Add(t.gameObject.AddComponent<Trap>());
+                }
                 else if (!t.name.EndsWith("_NoCollide"))
                     t.gameObject.AddComponent<MeshCollider>();
                 t.gameObject.isStatic = true;
             }
             if (t.name.StartsWith("LIGHT_")) AddLight(t);
             if (t.name == "SPAWN_POINT") spawn = t;
+            if (t.name == "MAZE_RESPAWN") mazeRespawn = t;
         }
+        foreach (var tr in traps) tr.respawn = mazeRespawn != null ? mazeRespawn.position : (spawn != null ? spawn.position : Vector3.zero);
 
         // ambient + player
         RenderSettings.ambientMode = AmbientMode.Flat;
@@ -58,6 +76,7 @@ public static class BunkerSetup
         var player = new GameObject("Player");
         var cc = player.AddComponent<CharacterController>(); cc.height = 1.8f; cc.radius = 0.3f; cc.center = new Vector3(0, 0.9f, 0); cc.stepOffset = 0.4f;
         player.AddComponent<BunkerFPS>();
+        player.AddComponent<MazeHUD>();
         var camGo = new GameObject("PlayerCamera"); camGo.transform.SetParent(player.transform, false);
         camGo.transform.localPosition = new Vector3(0, 1.65f, 0);
         var cam = camGo.AddComponent<Camera>(); cam.nearClipPlane = 0.05f; cam.fieldOfView = 70; camGo.tag = "MainCamera";
@@ -79,9 +98,12 @@ public static class BunkerSetup
             var ti = AssetImporter.GetAtPath(path) as TextureImporter;
             if (ti == null) continue;
             bool normal = path.EndsWith("_N.jpg");
+            bool png = path.EndsWith(".png");           // pictures with transparency (decals, props)
             var want = normal ? TextureImporterType.NormalMap : TextureImporterType.Default;
-            if (ti.textureType != want || ti.wrapMode != TextureWrapMode.Repeat)
-            { ti.textureType = want; ti.wrapMode = TextureWrapMode.Repeat; ti.anisoLevel = 4; ti.SaveAndReimport(); }
+            var wrap = png ? TextureWrapMode.Clamp : TextureWrapMode.Repeat;
+            if (path.Contains("spr_barrel")) wrap = TextureWrapMode.Repeat;
+            if (ti.textureType != want || ti.wrapMode != wrap || (png && !ti.alphaIsTransparency))
+            { ti.textureType = want; ti.wrapMode = wrap; ti.anisoLevel = 4; ti.alphaIsTransparency = png; ti.SaveAndReimport(); }
         }
     }
 
@@ -119,6 +141,7 @@ public static class BunkerSetup
                 Set(m, hdrp ? "_EmissiveColor" : "_EmissionColor", e * k * 0.6f);
             }
             if (info.alpha < 0.99f) MakeTransparent(m, urp, hdrp);
+            else if (info.cutout > 0) MakeCutout(m, urp, hdrp);
             EditorUtility.SetDirty(m);
             result[kv.Key] = m;
         }
@@ -128,6 +151,17 @@ public static class BunkerSetup
 
     static void Set(Material m, string p, Color c) { if (m.HasProperty(p)) m.SetColor(p, c); }
     static void SetTex(Material m, string p, Texture t) { if (t != null && m.HasProperty(p)) m.SetTexture(p, t); }
+
+    static void MakeCutout(Material m, bool urp, bool hdrp)
+    {
+        // decals, cobwebs, posters: alpha-tested and visible from both sides
+        if (m.HasProperty("_Cutoff")) m.SetFloat("_Cutoff", 0.4f);
+        if (urp) { m.SetFloat("_AlphaClip", 1); m.SetFloat("_Cull", 0); }
+        else if (hdrp) { m.SetFloat("_AlphaCutoffEnable", 1); m.SetFloat("_AlphaCutoff", 0.4f); m.SetFloat("_DoubleSidedEnable", 1); m.SetFloat("_CullMode", 0); }
+        else { m.SetFloat("_Mode", 1); m.SetOverrideTag("RenderType", "TransparentCutout"); m.SetInt("_ZWrite", 1); }
+        m.EnableKeyword("_ALPHATEST_ON");
+        m.renderQueue = (int)RenderQueue.AlphaTest;
+    }
 
     static void MakeTransparent(Material m, bool urp, bool hdrp)
     {
@@ -160,6 +194,7 @@ public static class BunkerSetup
         l.range = Mathf.Clamp(2.5f + Mathf.Sqrt(w) * 0.75f, 4f, 16f);
         l.intensity = Mathf.Clamp(w / 70f, 0.4f, 3f);
         l.shadows = w >= 150 ? LightShadows.Soft : LightShadows.None;
+        if (p.Length > 6 && p[6] == "F") t.gameObject.AddComponent<Flicker>();
     }
 
     // tiny JSON reader for {"name": {...}, ...} (JsonUtility cannot read dictionaries)

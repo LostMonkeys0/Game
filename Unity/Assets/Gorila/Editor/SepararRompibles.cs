@@ -12,14 +12,16 @@ public static class SepararRompibles
 {
     static readonly HashSet<string> SUELTOS = new HashSet<string> { "Crate_Wood", "Crate_Wood_Frame", "Barrel_Blue", "Cone_Orange", "TNT_Red" };
 
-    class Pieza { public MeshRenderer r; public Bounds b; public HashSet<string> mats = new HashSet<string>(); public List<(int sub, int tri)> tris = new List<(int, int)>(); }
+    static bool Suelto(string m) => SUELTOS.Contains(m) || m.StartsWith("Pic_spr_barrel_") || m.StartsWith("Pic_spr_crate_");
+
+    internal class Pieza { public MeshRenderer r; public Bounds b; public HashSet<string> mats = new HashSet<string>(); public List<(int sub, int tri)> tris = new List<(int, int)>(); }
 
     static string Limpio(Material m) => m == null ? "" : m.name.Replace(" (Instance)", "");
 
     static bool EsRompible(Pieza p)
     {
         Vector3 s = p.b.size; float ancho = Mathf.Max(s.x, s.z), estrecho = Mathf.Min(s.x, s.z);
-        if (p.mats.All(SUELTOS.Contains)) return ancho < 1.3f && s.y < 2.2f;
+        if (p.mats.All(Suelto)) return ancho < 1.3f && s.y < 2.2f;
         // barriles y bidones de metal del laberinto
         return p.mats.Count == 1 && (p.mats.Contains("Iron_Dark") || p.mats.Contains("Pipe_Rust"))
             && s.y > 1f && s.y < 1.35f && estrecho > 0.65f && ancho < 1.45f;
@@ -27,11 +29,12 @@ public static class SepararRompibles
 
     public static int Separar(GameObject mapa, string rutaMallas)
     {
-        var solidas = new List<Pieza>(); var adornos = new List<Pieza>();
+        var solidas = new List<Pieza>(); var adornos = new List<Pieza>(); var fijas = new List<Pieza>();
         foreach (var r in mapa.GetComponentsInChildren<MeshRenderer>())
         {
+            if (ContenidoLaberinto.EsSuelto(r.name) || r.name.StartsWith("Brillo_")) continue;
             var piezas = Piezas(r);
-            if (r.GetComponent<MeshCollider>()) solidas.AddRange(piezas.Where(EsRompible)); else adornos.AddRange(piezas);
+            if (r.GetComponent<MeshCollider>()) foreach (var p in piezas) (EsRompible(p) ? solidas : fijas).Add(p); else adornos.AddRange(piezas);
         }
 
         // las piezas que se tocan son el mismo objeto (la caja y su marco, o una pila)
@@ -60,7 +63,19 @@ public static class SepararRompibles
         foreach (var g in grupos)
         {
             var b = g[0].b; foreach (var p in g) b.Encapsulate(p.b);
-            if (Mathf.Max(b.size.x, b.size.z) > 3.2f || b.size.y < 0.25f) continue;      // una fila enorme: se queda como está
+            if (Mathf.Max(b.size.x, b.size.z) > 3.2f || b.size.y < 0.25f || Mathf.Max(b.size.x, b.size.z) < 0.35f) continue;      // una fila enorme: se queda como está
+            // lo que tiene encima o pegado (tapas, huesos, bustos) se rompe con él: que no se quede flotando
+            for (bool mas = true; mas;)
+            {
+                mas = false;
+                for (int f = fijas.Count - 1; f >= 0; f--)
+                {
+                    var c = fijas[f].b;
+                    if (c.min.x < b.min.x - 0.06f || c.max.x > b.max.x + 0.06f || c.min.z < b.min.z - 0.06f || c.max.z > b.max.z + 0.06f) continue;
+                    if (c.min.y < b.min.y + 0.1f || c.min.y > b.max.y + 0.05f || c.size.y > 1.3f) continue;
+                    g.Add(fijas[f]); b.Encapsulate(c); fijas.RemoveAt(f); mas = true;
+                }
+            }
             var dentro = b; dentro.Expand(0.1f);
             g.AddRange(adornos.Where(a => dentro.Contains(a.b.min) && dentro.Contains(a.b.max)));   // pegatinas y bandas
 
@@ -83,7 +98,16 @@ public static class SepararRompibles
             }
         }
 
-        // los bloques grandes, sin las piezas que se han sacado
+        Quitar(quitar);
+        AssetDatabase.SaveAssets();
+        Debug.Log("GORILA rompibles: " + n + " objetos (" + string.Join(", ", raiz.GetComponentsInChildren<Rompible>()
+            .GroupBy(x => x.name.Substring(x.name.IndexOf('_', 9) + 1)).Select(x => x.Count() + " " + x.Key)) + ")");
+        return n;
+    }
+
+    /// Los bloques grandes, sin las piezas que se han sacado.
+    internal static void Quitar(Dictionary<MeshRenderer, HashSet<(int, int)>> quitar)
+    {
         foreach (var (r, q) in quitar.Select(k => (k.Key, k.Value)))
         {
             var mf = r.GetComponent<MeshFilter>();
@@ -94,19 +118,13 @@ public static class SepararRompibles
                 for (int i = 0; i < t.Length; i += 3) if (!q.Contains((s, i))) { queda.Add(t[i]); queda.Add(t[i + 1]); queda.Add(t[i + 2]); }
                 m.SetTriangles(queda, s, false);
             }
-            MeshUtility.Optimize(m);
-            AssetDatabase.AddObjectToAsset(m, almacen);
-            mf.sharedMesh = m;
+            mf.sharedMesh = m;          // no se guarda: TrocearMapa la parte después en trozos
             var mc = r.GetComponent<MeshCollider>(); if (mc) mc.sharedMesh = m;
         }
-        AssetDatabase.SaveAssets();
-        Debug.Log("GORILA rompibles: " + n + " objetos (" + string.Join(", ", raiz.GetComponentsInChildren<Rompible>()
-            .GroupBy(x => x.name.Substring(x.name.IndexOf('_', 9) + 1)).Select(x => x.Count() + " " + x.Key)) + ")");
-        return n;
     }
 
     // trozos conectados de una malla (uniendo vértices que están en el mismo sitio)
-    static List<Pieza> Piezas(MeshRenderer r)
+    internal static List<Pieza> Piezas(MeshRenderer r)
     {
         var m = r.GetComponent<MeshFilter>().sharedMesh; var v = m.vertices; var mats = r.sharedMaterials;
         var id = new Dictionary<Vector3Int, int>(); var de = new int[v.Length]; var padre = new List<int>();
@@ -132,7 +150,7 @@ public static class SepararRompibles
         return res.Values.ToList();
     }
 
-    static Mesh Juntar(List<Pieza> g, Vector3 centro, out Material[] mats)
+    internal static Mesh Juntar(List<Pieza> g, Vector3 centro, out Material[] mats)
     {
         var ver = new List<Vector3>(); var nor = new List<Vector3>(); var tan = new List<Vector4>(); var uv = new List<Vector2>();
         var porMat = new Dictionary<Material, List<int>>();
@@ -162,7 +180,7 @@ public static class SepararRompibles
                     l.Add(a); l.Add(espejo ? c : b); l.Add(espejo ? b : c);
                 }
         }
-        var malla = new Mesh(); malla.SetVertices(ver); malla.SetNormals(nor); malla.SetTangents(tan); malla.SetUVs(0, uv);
+        var malla = new Mesh(); if (ver.Count > 65000) malla.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32; malla.SetVertices(ver); malla.SetNormals(nor); malla.SetTangents(tan); malla.SetUVs(0, uv);
         mats = porMat.Keys.ToArray(); malla.subMeshCount = mats.Length;
         for (int s = 0; s < mats.Length; s++) malla.SetTriangles(porMat[mats[s]], s);
         malla.RecalculateBounds();

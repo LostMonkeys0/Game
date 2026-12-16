@@ -8,7 +8,7 @@ El proyecto de Unity completo está en la carpeta `Unity/` del repositorio (`Ass
 Todo pasa en el **búnker subterráneo** (`Assets/UndergroundBunker`): búnker, laberinto de alcantarillas y minas.
 
 - Eres un gorila en VR: te mueves apoyando las manos en el suelo y empujándote.
-- Hay **un monstruo**: negro, con ojos blancos que brillan y una boca con dientes que le cruza la cara,
+- Hay **dos monstruos**, uno en el laberinto y otro en las minas, de tipos distintos. El monstruo es: negro, con ojos blancos que brillan y una boca con dientes que le cruza la cara,
   la cabeza y la espalda. La boca del pecho respira y se abre cuando ruge o te persigue.
 - A veces se **asoma desde una esquina** a mirarte; si te acercas, va a por ti.
 - Las luces fallan, hay apagones y música que sube cuando te persigue.

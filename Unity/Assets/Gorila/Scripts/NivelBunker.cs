@@ -12,6 +12,7 @@ public class NivelBunker : MonoBehaviour
 
     public Transform mapa, jugador, puntoInicio, escaleraMinas;
     public GameObject prefabMonstruo;
+    [HideInInspector] public Vector3[] puntos = new Vector3[0];    // suelo al que se puede llegar (lo calcula MontarBunker)
     public Material salida;
     public UnityEngine.Rendering.VolumeProfile perfilImagen;
 
@@ -29,6 +30,7 @@ public class NivelBunker : MonoBehaviour
         Sonidos.Mudo = false;
         Sonidos.Preparar();
         MonstruoIA.Todos.Clear();
+        Recogible.Reiniciar();
         Nivel = Partida.Nivel;
         float k = Mathf.Clamp01(Nivel / 10f);
 
@@ -36,19 +38,14 @@ public class NivelBunker : MonoBehaviour
         zona = new Bounds(mapa.position, Vector3.zero);
         foreach (var r in mapa.GetComponentsInChildren<Renderer>()) zona.Encapsulate(r.bounds);
         alturaInicio = puntoInicio ? puntoInicio.position.y : zona.max.y;
-        var rnd = new System.Random(System.Environment.TickCount);
         // ni el monstruo ni la salida pueden caer dentro de una caja o un barril
         var cajas = new List<Bounds>();
         foreach (var r in FindObjectsByType<Rompible>()) { var b = r.Caja; b.Expand(new Vector3(1.6f, 1.5f, 1.6f)); cajas.Add(b); }
-        for (int i = 0; i < 4000 && todos.Count < 600; i++)
+        foreach (var p in puntos)
         {
-            var p = new Vector3(Mathf.Lerp(zona.min.x, zona.max.x, (float)rnd.NextDouble()),
-                                Mathf.Lerp(zona.min.y, zona.max.y, (float)rnd.NextDouble()),
-                                Mathf.Lerp(zona.min.z, zona.max.z, (float)rnd.NextDouble()));
-            if (!NavMesh.SamplePosition(p, out var hit, 2.5f, NavMesh.AllAreas)) continue;
-            if (cajas.Exists(b => b.Contains(hit.position))) continue;
-            todos.Add(hit.position);
-            if (hit.position.y < alturaInicio - 2f) abajo.Add(hit.position);
+            if (cajas.Exists(b => b.Contains(p))) continue;
+            todos.Add(p);
+            if (p.y < alturaInicio - 2f) abajo.Add(p);
         }
 
         Luces(k);
@@ -67,11 +64,12 @@ public class NivelBunker : MonoBehaviour
 
     void Start()
     {
+        Vida.Preparar();
         string titulo = Nivel <= 0 ? "THE BUNKER" : "LEVEL -" + Nivel;
         TextoHUD.Mostrar(titulo + "\n<size=40>UNDERGROUND BUNKER</size>" + (Nivel <= 0 && Partida.ETIQUETA != "" ? "\n<size=30>" + Partida.ETIQUETA + "</size>" : ""), new Color(0.9f, 0.9f, 0.85f), 3.5f);
     }
 
-    // las 256 luces del mapa: algunas rotas (parpadean y chisporrotean), otras muertas; más abajo, peor
+    // las luces del mapa (más de 300): algunas rotas (parpadean y chisporrotean), otras muertas; más abajo, peor
     void Luces(float k)
     {
         var luces = mapa.GetComponentsInChildren<Light>();
@@ -83,14 +81,24 @@ public class NivelBunker : MonoBehaviour
             var lp = l.gameObject.AddComponent<LuzParpadeante>();
             lp.luz = l;
             bool cercaInicio = puntoInicio && Vector3.Distance(l.transform.position, puntoInicio.position) < 6f;
-            lp.rota = !cercaInicio && Random.value < pRota;
+            lp.rota = !cercaInicio && (l.name.EndsWith("_F") || Random.value < pRota);      // _F: el mapa la quiere parpadeando
             lp.muerta = !cercaInicio && !lp.rota && Random.value < pMuerta;
         }
     }
 
     Color luzAmbiente;
     // en los apagones también baja la luz ambiente: se tiene que notar que se va la luz
-    void Update() => RenderSettings.ambientLight = luzAmbiente * Mathf.Lerp(0.22f, 1f, LuzParpadeante.Energia);
+    void Update()
+    {
+        RenderSettings.ambientLight = luzAmbiente * Mathf.Lerp(0.22f, 1f, LuzParpadeante.Energia);
+        // si te caes fuera del mapa, vuelves al inicio del nivel (en PC lo hace ControlesPC)
+        if (jugador && jugador.position.y < zona.min.y - 5f)
+        {
+            var rb = jugador.GetComponent<Rigidbody>();
+            var mov = jugador.GetComponent<MovimientoBrazosVR>();
+            if (rb && !rb.isKinematic) { ColocarJugador(); if (mov) mov.Recolocar(jugador.position); }
+        }
+    }
 
     void Ambiente(float k)
     {
@@ -153,27 +161,45 @@ public class NivelBunker : MonoBehaviour
         go.AddComponent<SalidaNivel>();
     }
 
+    // dos monstruos: uno en el laberinto y otro en las minas. Solo hay escaleras entre las dos zonas, así que cada uno se queda en la suya
     void CrearMonstruos()
     {
         if (prefabMonstruo == null) return;
-        var lugares = abajo.Count > 0 ? new List<Vector3>(abajo) : new List<Vector3>(todos);
+        float corte = escaleraMinas ? escaleraMinas.GetComponent<Collider>().bounds.center.y : float.MinValue;
+        Crear(abajo.FindAll(p => p.y > corte), 0, "");
+        Crear(abajo.FindAll(p => p.y <= corte), 1, "_minas");
+    }
+
+    void Crear(List<Vector3> lugares, int orden, string zonaNombre)
+    {
         if (lugares.Count == 0) return;
-        const int cantidad = 1;   // solo un monstruo por nivel
-        Vector3 inicio = puntoInicio ? puntoInicio.position : Vector3.zero;
-        for (int i = 0; i < cantidad; i++)
+        // tipos distintos, que cambian en cada nivel: Acechador, Chillón, Bruto, y vuelve a empezar (el de las minas va uno por delante)
+        var tipo = (TipoMonstruo)((Mathf.Max(1, Nivel) - 1 + orden) % 3);
+        // lejos de las escaleras: que no te lo encuentres nada más bajar
+        var llegadas = new List<Vector3>();
+        foreach (var c in mapa.GetComponentsInChildren<BoxCollider>())
+            if (c.name.StartsWith("LADDERZONE")) llegadas.Add(new Vector3(c.bounds.center.x, lugares[0].y, c.bounds.center.z));
+        Vector3 pos = lugares[0]; float mejor = -1f;
+        for (int intento = 0; intento < 40 && mejor < 15f; intento++)
         {
-            // un monstruo distinto en cada nivel: 1 Acechador, 2 Chillón, 3 Bruto, y vuelve a empezar
-            var tipo = (TipoMonstruo)((Mathf.Max(1, Nivel) - 1 + i) % 3);
-            Vector3 pos = lugares[0];
-            for (int intento = 0; intento < 30; intento++)
-            {
-                pos = lugares[Random.Range(0, lugares.Count)];
-                if (Vector3.Distance(pos, inicio) > 15f) break;
-            }
-            var m = Instantiate(prefabMonstruo, pos, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f));
-            m.name = "Monstruo_" + tipo;
-            m.GetComponent<MonstruoIA>().Configurar(tipo, Partida.Dificultad(Mathf.Max(1, Nivel)));
+            var p = lugares[Random.Range(0, lugares.Count)]; float d = float.MaxValue;
+            foreach (var l in llegadas) d = Mathf.Min(d, Vector3.Distance(p, l));
+            if (d > mejor) { mejor = d; pos = p; }
         }
+        var m = Instantiate(prefabMonstruo, pos, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f));
+        m.name = "Monstruo_" + tipo + zonaNombre;
+        m.GetComponent<MonstruoIA>().Configurar(tipo, Partida.Dificultad(Mathf.Max(1, Nivel)));
+    }
+
+    /// Un punto de la misma planta que "desde" (los monstruos no usan las escaleras).
+    public Vector3 PuntoAleatorio(Vector3 desde)
+    {
+        for (int i = 0; i < 60 && todos.Count > 0; i++)
+        {
+            var p = todos[Random.Range(0, todos.Count)];
+            if (Mathf.Abs(p.y - desde.y) < 2.5f) return p;
+        }
+        return PuntoAleatorio();
     }
 
     public Vector3 PuntoAleatorio()

@@ -494,8 +494,8 @@ public class MonstruoIA : MonoBehaviour
         if (NivelBunker.Instancia)
         {
             // un sitio al que se pueda llegar andando (hay zonas unidas solo por escaleras)
-            p = NivelBunker.Instancia.PuntoAleatorio();
-            for (int i = 0; i < 12 && DistanciaCamino(transform.position, p) == float.MaxValue; i++) p = NivelBunker.Instancia.PuntoAleatorio();
+            p = NivelBunker.Instancia.PuntoAleatorio(transform.position);
+            for (int i = 0; i < 12 && DistanciaCamino(transform.position, p) == float.MaxValue; i++) p = NivelBunker.Instancia.PuntoAleatorio(transform.position);
         }
         else p = transform.position + new Vector3(Random.Range(-15f, 15f), 0f, Random.Range(-15f, 15f));
         IrA(p);

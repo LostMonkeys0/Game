@@ -78,6 +78,21 @@ public class MovimientoBrazosVR : MonoBehaviour
         derecha = new Mano(mandoDerecho, muestrasVelocidad);
     }
 
+    /// Lleva al jugador a otro sitio sin que las manos noten el salto (si no, lo lanzarían de vuelta).
+    public void Recolocar(Vector3 p)
+    {
+        Vector3 salto = p - transform.position;
+        transform.position = p; cuerpo.position = p;
+        if (!cuerpo.isKinematic) Velocidad = Vector3.zero;
+        cuerpo.useGravity = true;
+        foreach (var m in new[] { izquierda, derecha })
+        {
+            m.apoyada = false; m.separacion = 0f;
+            System.Array.Clear(m.historial, 0, m.historial.Length);
+            m.ultimaPosicion = m.mando ? m.mando.position : m.ultimaPosicion + salto;
+        }
+    }
+
     bool Tocar(Vector3 pos, out Vector3 normal)
     {
         normal = Vector3.up;
