@@ -50,6 +50,13 @@ public class PruebaPC : MonoBehaviour
         GUI.Label(new Rect(10, 10, 900, 60), "<size=24><b>PRUEBA AUTOMÁTICA: se mueve sola, no la cierres</b></size>");
     }
 
+    static bool Andando(Vector3 a, Vector3 b, float max)
+    {
+        var cm = new UnityEngine.AI.NavMeshPath();
+        if (!UnityEngine.AI.NavMesh.SamplePosition(a, out var ha, 1.5f, UnityEngine.AI.NavMesh.AllAreas) || !UnityEngine.AI.NavMesh.CalculatePath(ha.position, b, UnityEngine.AI.NavMesh.AllAreas, cm) || cm.status != UnityEngine.AI.NavMeshPathStatus.PathComplete) return false;
+        float l = 0f; for (int i = 1; i < cm.corners.Length; i++) l += Vector3.Distance(cm.corners[i - 1], cm.corners[i]); return l <= max;
+    }
+
     static bool Acercar(ControlesPC c, MonstruoIA mon, float min, float max)
     {
         Vector3 desde = mon.transform.position;
@@ -66,11 +73,67 @@ public class PruebaPC : MonoBehaviour
     }
 
     /// "-fotos": solo unas capturas rápidas para mirar la imagen, y se cierra.
+    // -monstruo NOMBRE: el monstruo del laberinto sale del principio hacia ese objeto y se apunta qué hace cada segundo
+    IEnumerator SeguirMonstruo(string nombre)
+    {
+        var mon = Monstruo; var am = mon.GetComponent<UnityEngine.AI.NavMeshAgent>(); Vector3 sale = FindAnyObjectByType<Trampa>().vuelta;
+        var o = Recogible.Todos.FirstOrDefault(x => x.name == nombre); if (!o) { Debug.Log("PRUEBA no existe " + nombre); Application.Quit(); yield break; }
+        Vector3 meta = o.transform.position; var todos = UnityEngine.AI.NavMesh.AllAreas;
+        UnityEngine.AI.NavMesh.SamplePosition(sale, out var s, 2f, todos); am.Warp(s.position);
+        UnityEngine.AI.NavMesh.SamplePosition(new Vector3(meta.x, -4f, meta.z), out var hm, 2f, todos);
+        var cam = new UnityEngine.AI.NavMeshPath(); UnityEngine.AI.NavMesh.CalculatePath(s.position, hm.position, todos, cam);
+        Debug.Log("PRUEBA meta " + meta.ToString("F1") + " camino " + cam.status + ": " + string.Join(" ", cam.corners.Select(x => x.ToString("F1"))));
+        for (float t0 = Time.time; Time.time - t0 < 150f;)
+        {
+            if (mon.estado != MonstruoIA.Estado.Investigar) mon.Investigar(new Vector3(meta.x, -4f, meta.z));
+            var r = Rompible.Todos.Where(x => !x.Roto).OrderBy(x => Vector3.Distance(x.Caja.ClosestPoint(mon.transform.position), mon.transform.position)).FirstOrDefault();
+            Debug.Log("PRUEBA " + (Time.time - t0).ToString("F0") + "s " + mon.transform.position.ToString("F1") + " " + mon.estado + " camino=" + am.pathStatus + " resta=" + am.remainingDistance.ToString("F1")
+                + " enlace=" + am.isOnOffMeshLink + " vel=" + am.velocity.magnitude.ToString("F1") + " hacia=" + am.steeringTarget.ToString("F1") + " rotos=" + mon.Rotos
+                + " caja=" + (r ? r.name + " a " + Vector3.Distance(r.Caja.ClosestPoint(mon.transform.position), mon.transform.position).ToString("F1") + " carving=" + r.GetComponent<UnityEngine.AI.NavMeshObstacle>()?.carving : "-")
+                + " lejos=" + Vector2.Distance(new Vector2(meta.x, meta.z), new Vector2(mon.transform.position.x, mon.transform.position.z)).ToString("F1"));
+            yield return new WaitForSeconds(1f);
+        }
+        Application.Quit();
+    }
+
+    // -saltar TRAMPA: intenta saltar esa trampa (y su pareja) desde los dos lados y apunta todo
+    IEnumerator SaltarUna(ControlesPC c, string nombre)
+    {
+        var mon = Monstruo; mon.enabled = false; mon.GetComponent<UnityEngine.AI.NavMeshAgent>().enabled = false; mon.transform.position = Vector3.up * 50f;
+        if (ControlesPC.EnPausa) ControlesPC.Pausar(false);
+        string grupo = nombre.TrimEnd('a', 'b'); var g = FindObjectsByType<Trampa>().Where(x => x.name.TrimEnd('a', 'b') == grupo).ToList();
+        var b = g[0].GetComponent<Collider>().bounds; foreach (var x in g) b.Encapsulate(x.GetComponent<Collider>().bounds);
+        Debug.Log("PRUEBA trampa " + string.Join(",", g.Select(x => x.name)) + " caja " + b.center.ToString("F2") + " tamaño " + b.size.ToString("F2"));
+        var largo = g[0].GetComponent<Collider>().bounds.size; Vector3 eje = largo.x < largo.z ? Vector3.right : Vector3.forward;
+        foreach (float sg in new[] { 1f, -1f })
+        {
+            Vector3 dir = eje * sg, m = new Vector3(b.center.x, -3.95f, b.center.z), desde = m - dir * 4.2f;
+            Debug.Log("PRUEBA lado " + sg + ": sitio libre=" + !Physics.CheckCapsule(desde + Vector3.up * 0.5f, desde + Vector3.up * 1.3f, 0.3f, 1, QueryTriggerInteraction.Ignore)
+                + " suelo=" + Physics.Raycast(desde + Vector3.up, Vector3.down, 1.6f, 1, QueryTriggerInteraction.Ignore)
+                + " choca=" + (Physics.SphereCast(desde + Vector3.up * 0.9f, 0.3f, dir, out var hh, 6.6f, 1, QueryTriggerInteraction.Ignore) ? hh.collider.name + " a " + hh.distance.ToString("F1") : "nada"));
+            yield return new WaitForSeconds(1.1f);
+            c.Teletransportar(desde + Vector3.up * 0.05f); c.guinada = Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg; yield return new WaitForSeconds(0.3f);
+            Vida.Curar(Vida.MAXIMA); e.mover = Vector2.up; e.correr = true; bool salto = false;
+            for (float q = 0f; q < 2f; q += Time.deltaTime)
+            {
+                float falta = Vector3.Dot(m - c.transform.position, dir);
+                if (!salto && falta < 1.95f) { e.saltar = true; salto = true; }
+                var p = c.transform.position; string toca = "";
+                foreach (var col in Physics.OverlapCapsule(p + Vector3.up * 0.3f, p + Vector3.up * 1.75f, 0.36f, ~0, QueryTriggerInteraction.Collide)) if (col.transform != c.transform && !col.transform.IsChildOf(c.transform)) toca += col.name + " ";
+                Debug.Log("PRUEBA   falta " + falta.ToString("F2") + " pos " + p.ToString("F2") + " vel " + c.cc.velocity.ToString("F1") + " vida " + Vida.Actual + " toca " + toca);
+                if (Vida.Actual < 100 || falta < -1.6f) break;
+                yield return new WaitForSeconds(0.05f);
+            }
+            e.mover = Vector2.zero; e.correr = false;
+        }
+        yield return new WaitForSeconds(0.5f); Application.Quit();
+    }
+
     IEnumerator Fotos(ControlesPC c)
     {
         var mon = Monstruo; mon.velocidadCorrer = mon.velocidadCaminar = 0.01f;
         yield return new WaitForSeconds(2.2f);
-        // el laberinto: inicio, llaves, trampas y pasillos
+        // el laberinto: inicio, objetos, monedas, trampas y pasillos
         if (System.Environment.GetCommandLineArgs().Contains("-laberinto"))
         {
             mon.enabled = false; mon.GetComponent<UnityEngine.AI.NavMeshAgent>().enabled = false; mon.transform.position = Vector3.up * 50f;
@@ -79,6 +142,7 @@ public class PruebaPC : MonoBehaviour
             var tr = FindObjectsByType<Trampa>().OrderBy(t => t.name).ToList(); var ll = Recogible.Todos.Where(o => o.tipo != "Coin").OrderBy(o => o.name).ToList();
             var ver = new System.Collections.Generic.List<(string, Vector3)> { ("laser", tr[0].GetComponent<Collider>().bounds.center), ("laser2", tr[4].GetComponent<Collider>().bounds.center), ("pinchos", tr.Last().GetComponent<Collider>().bounds.center) };
             foreach (var o in ll.Where((x, i) => i % 3 == 0)) ver.Add((o.name, o.transform.position));
+            foreach (var o in Recogible.Todos.Where(o => o.tipo == "Coin" && o.transform.position.y < -2f && o.transform.position.y > -7f).Where((x, i) => i % 10 == 0)) ver.Add((o.name, o.transform.position));
             foreach (var p in NivelBunker.Instancia.puntos.Where(p => p.y > -6f && p.y < -3f).Where((x, i) => i % 40 == 0).Take(6)) ver.Add(("pasillo_" + ver.Count, p));
             foreach (var (nombre, p) in ver)
             {
@@ -138,6 +202,8 @@ public class PruebaPC : MonoBehaviour
         yield return Foto("1_inicio");
         var c = ControlesPC.Inst;
         if (System.Environment.GetCommandLineArgs().Contains("-fotos")) { yield return Fotos(c); yield break; }
+        { var ar = System.Environment.GetCommandLineArgs(); int k = System.Array.IndexOf(ar, "-monstruo"); if (k >= 0) { yield return SeguirMonstruo(ar[k + 1]); yield break; } }
+        { var ar = System.Environment.GetCommandLineArgs(); int k = System.Array.IndexOf(ar, "-saltar"); if (k >= 0) { yield return SaltarUna(c, ar[k + 1]); yield break; } }
         Decir("jugador", c != null && Camera.main != null, c ? "pos " + c.transform.position.ToString("F2") + " cámara " + Camera.main.transform.position.ToString("F2") : "no hay");
         Decir("monstruo nivel 0", Monstruo != null, Tipo);
         var mon = Monstruo; if (mon) mon.enabled = false;      // que no moleste mientras se prueba lo demás
@@ -242,6 +308,7 @@ public class PruebaPC : MonoBehaviour
                 Vector3 desde = mon.transform.position;
                 if (!UnityEngine.AI.NavMesh.SamplePosition(desde + new Vector3(q.x, 0f, q.y), out var h, 0.8f, UnityEngine.AI.NavMesh.AllAreas)) continue;
                 if (Physics.Linecast(h.position + Vector3.up * 1.5f, desde + Vector3.up * 1.5f, 1, QueryTriggerInteraction.Ignore)) continue;
+                if (!Andando(desde, h.position, 14f)) continue;      // no al otro lado de una barrera: andando tiene que estar cerca
                 c.Teletransportar(h.position + Vector3.up * 0.05f); puesto = true;
                 Vector3 v = desde - h.position; c.guinada = Mathf.Atan2(v.x, v.z) * Mathf.Rad2Deg; c.cabeceo = 0f;
             }
@@ -321,20 +388,22 @@ public class PruebaPC : MonoBehaviour
         {
             c = ControlesPC.Inst; mon = Monstruo; mon.enabled = false; mon.GetComponent<UnityEngine.AI.NavMeshAgent>().enabled = false; mon.transform.position = Vector3.up * 50f;
             var trampas = FindObjectsByType<Trampa>().OrderBy(t => t.name).ToList(); Vector3 vuelta = trampas.Count > 0 ? trampas[0].vuelta : Vector3.zero; var cam = new UnityEngine.AI.NavMeshPath();
-            bool Suelo(Vector3 p, out Vector3 s) { bool ok = UnityEngine.AI.NavMesh.SamplePosition(new Vector3(p.x, -4f, p.z), out var h, 0.8f, UnityEngine.AI.NavMesh.AllAreas); s = h.position; return ok; }
+            Vector3 Piso(Vector3 p) => Physics.Raycast(p + Vector3.up * 0.1f, Vector3.down, out var rh, 4f, 1, QueryTriggerInteraction.Ignore) ? rh.point : new Vector3(p.x, -4f, p.z);
+            bool Suelo(Vector3 p, out Vector3 s) { bool ok = UnityEngine.AI.NavMesh.SamplePosition(Piso(p), out var h, 0.8f, UnityEngine.AI.NavMesh.AllAreas); s = h.position; return ok; }
+            bool EnLaberinto(Recogible o) => o.transform.position.y < -2f && o.transform.position.y > -7f;
             Suelo(vuelta, out var origen);
-            Decir("objetos del laberinto", Recogible.Total("Key") == 3 && Recogible.Todos.Count == 57 && trampas.Count == 23, Recogible.Todos.Count + " objetos, " + Recogible.Total("Key") + " llaves, " + trampas.Count + " trampas");
-            var lejos2 = Recogible.Todos.Where(o => !(Suelo(o.transform.position, out var s) && UnityEngine.AI.NavMesh.CalculatePath(origen, s, UnityEngine.AI.NavMesh.AllAreas, cam) && cam.status == UnityEngine.AI.NavMeshPathStatus.PathComplete)).Select(o => o.name).ToList();
-            Decir("el monstruo llega a las llaves y a casi todo", lejos2.Count <= 6 && !lejos2.Any(x => x.Contains("Key")), lejos2.Count + " tras cajas que tiene que romper " + string.Join(" ", lejos2));
+            Decir("objetos del mapa", Recogible.Total("Key") == 0 && Recogible.Total("Coin") == 60 && Recogible.Todos.Count == 110 && trampas.Count == 40, Recogible.Todos.Count + " objetos, " + Recogible.Total("Coin") + " monedas (" + Recogible.Todos.Count(o => o.tipo == "Coin" && o.transform.position.y > -2f) + " búnker, " + Recogible.Todos.Count(o => o.tipo == "Coin" && EnLaberinto(o)) + " laberinto, " + Recogible.Todos.Count(o => o.tipo == "Coin" && o.transform.position.y < -7f) + " minas), " + trampas.Count + " trampas");
+            var lejos2 = Recogible.Todos.Where(EnLaberinto).Where(o => !(Suelo(o.transform.position, out var s) && UnityEngine.AI.NavMesh.CalculatePath(origen, s, UnityEngine.AI.NavMesh.AllAreas, cam) && cam.status == UnityEngine.AI.NavMeshPathStatus.PathComplete)).Select(o => o.name).ToList();
+            Decir("el monstruo llega a casi todo el laberinto", lejos2.Count <= 6, lejos2.Count + " tras cajas que tiene que romper " + string.Join(" ", lejos2));
             int sinCoger = 0, malCurado = 0; foreach (var o in Recogible.Todos.ToList())
             {
                 bool boti = o.tipo == "Medkit"; if (boti) { Vida.Curar(100); Vida.Quitar(75); }
-                Vector3 p = o.transform.position; var br = o.brillo; if (!Suelo(p, out var s)) s = new Vector3(p.x, -3.95f, p.z);
+                Vector3 p = o.transform.position; var br = o.brillo; Vector3 s = Piso(p);
                 c.Teletransportar(s + Vector3.up * 0.05f); for (float t = 0f; t < 0.4f && o; t += Time.deltaTime) yield return null;
                 yield return null; if (boti && Vida.Actual != 75) malCurado++; if (o || br) { sinCoger++; Debug.Log("PRUEBA   no se coge " + (o ? o.name : "brillo") + " en " + p.ToString("F1")); }
             }
             Decir("los botiquines curan", malCurado == 0, "de 25 a 75; " + malCurado + " mal");
-            Decir("se cogen todos", sinCoger == 0 && Recogible.Cogidos("Key") == 3 && Recogible.Cogidos("Coin") == 41, sinCoger + " sin coger; llaves " + Recogible.Cogidos("Key") + ", monedas " + Recogible.Cogidos("Coin"));
+            Decir("se cogen todos", sinCoger == 0 && Recogible.Cogidos("Coin") == 60, sinCoger + " sin coger; monedas " + Recogible.Cogidos("Coin") + "/60");
             int malas = 0; foreach (var t in trampas)
             {
                 var b = t.GetComponent<Collider>().bounds; yield return new WaitForSeconds(0.6f);
@@ -390,18 +459,20 @@ public class PruebaPC : MonoBehaviour
             int huecos = 0, mirados = 0; foreach (var p in NivelBunker.Instancia.puntos.Where(p => p.y < -3f && p.y > -6f)) { mirados++; if (!Physics.Raycast(p + Vector3.up * 0.5f, Vector3.up, 12f, 1, QueryTriggerInteraction.Ignore)) huecos++; }
             Decir("techo del laberinto sólido", huecos == 0 && mirados > 50, huecos + " huecos en " + mirados + " puntos");
             Partida.Recargar(); yield return null; yield return new WaitForSeconds(1f);
-            Decir("el contador empieza de cero", Recogible.Cogidos("Key") == 0 && Recogible.Todos.Count == 57, Recogible.Todos.Count + " objetos otra vez");
+            Decir("el contador empieza de cero", Recogible.Cogidos("Coin") == 0 && Recogible.Todos.Count == 110, Recogible.Todos.Count + " objetos otra vez");
         }
 
-        // el monstruo va de verdad del principio del laberinto a cada llave (por el hueco estrecho y rompiendo las cajas que tapan)
+        // el monstruo va de verdad del principio del laberinto a lo más lejano (por el hueco estrecho y rompiendo las cajas que tapan)
         {
             c = ControlesPC.Inst; mon = Monstruo; var am = mon.GetComponent<UnityEngine.AI.NavMeshAgent>(); Vector3 sale = FindAnyObjectByType<Trampa>().vuelta;
-            foreach (var ll in Recogible.Todos.Where(o => o.tipo == "Key").OrderBy(o => o.name).ToList())
+            foreach (var ll in Recogible.Todos.Where(o => o.transform.position.y < -2f && o.transform.position.y > -7f).OrderByDescending(o => Vector3.Distance(o.transform.position, sale)).Take(3).ToList())
             {
                 UnityEngine.AI.NavMesh.SamplePosition(sale, out var s, 2f, UnityEngine.AI.NavMesh.AllAreas); am.Warp(s.position); int antes = mon.Rotos; float tk = Time.time; Vector3 p = ll.transform.position; float cerca = 999f;
-                while (Time.time - tk < 90f && cerca > 2f)
-                { if (mon.estado != MonstruoIA.Estado.Investigar) mon.Investigar(new Vector3(p.x, -4f, p.z)); cerca = Mathf.Min(cerca, Vector2.Distance(new Vector2(p.x, p.z), new Vector2(mon.transform.position.x, mon.transform.position.z))); yield return new WaitForSeconds(0.2f); }
-                Decir("el monstruo anda hasta " + ll.name, cerca <= 2f, (Time.time - tk).ToString("F0") + " s, rompe " + (mon.Rotos - antes) + ", se queda a " + cerca.ToString("F1") + " m en " + mon.transform.position.ToString("F1"));
+                var cm = new UnityEngine.AI.NavMeshPath(); UnityEngine.AI.NavMesh.SamplePosition(new Vector3(p.x, -4f, p.z), out var hp, 2f, UnityEngine.AI.NavMesh.AllAreas); UnityEngine.AI.NavMesh.CalculatePath(s.position, hp.position, UnityEngine.AI.NavMesh.AllAreas, cm);
+                float largo = 0f; for (int i = 1; i < cm.corners.Length; i++) largo += Vector3.Distance(cm.corners[i - 1], cm.corners[i]); float limite = largo / 3f * 1.5f + 30f;
+                while (Time.time - tk < limite && cerca > 2f)
+                { if (mon.estado != MonstruoIA.Estado.Investigar) mon.Investigar(new Vector3(p.x, -4f, p.z)); cerca = Mathf.Min(cerca, Vector2.Distance(new Vector2(hp.position.x, hp.position.z), new Vector2(mon.transform.position.x, mon.transform.position.z))); yield return new WaitForSeconds(0.2f); }
+                Decir("el monstruo anda hasta " + ll.name, cerca <= 2f, (Time.time - tk).ToString("F0") + " s de " + limite.ToString("F0") + " (camino " + largo.ToString("F0") + " m), rompe " + (mon.Rotos - antes) + ", se queda a " + cerca.ToString("F1") + " m en " + mon.transform.position.ToString("F1"));
             }
         }
 

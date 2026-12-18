@@ -1,4 +1,4 @@
-// Cosas del laberinto que se recogen: llaves, monedas, pilas y botiquines. Giran, flotan y se cogen al pasar
+// Cosas que se recogen: monedas escondidas por todo el mapa, y pilas y botiquines del laberinto. Giran, flotan y se cogen al pasar
 // por encima o, en VR, también con la mano. El contador empieza de cero cada vez que se carga el nivel.
 using System.Collections.Generic;
 using UnityEngine;

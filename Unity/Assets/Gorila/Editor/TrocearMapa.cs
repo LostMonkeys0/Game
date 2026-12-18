@@ -1,6 +1,7 @@
 // El mapa viene en bloques enormes (las minas son una sola pieza de medio millón de triángulos). Aquí se parte en
 // trozos de 12 m: solo se dibuja lo que se ve y cada trozo recibe sus propias luces (en las Quest, 8 por objeto).
 // La colisión se queda en una sola malla por zona, solo con posiciones.
+// Las mallas se guardan en varios archivos de unos 15 MB (GitHub no admite archivos de más de 100 MB).
 using System.Collections.Generic;
 using System.Linq;
 using UnityEditor;
@@ -12,9 +13,19 @@ public static class TrocearMapa
 
     public static void Trocear(GameObject mapa, string ruta)
     {
-        AssetDatabase.DeleteAsset(ruta);
-        var almacen = ScriptableObject.CreateInstance<MallasRompibles>();
-        AssetDatabase.CreateAsset(almacen, ruta);
+        string carpeta = ruta.Substring(0, ruta.Length - ".asset".Length);
+        AssetDatabase.DeleteAsset(ruta); AssetDatabase.DeleteAsset(carpeta);
+        int barra = carpeta.LastIndexOf('/'); AssetDatabase.CreateFolder(carpeta.Substring(0, barra), carpeta.Substring(barra + 1));
+        MallasRompibles almacen = null; int archivos = 0; long enArchivo = 0;
+        void Guardar(Mesh x)
+        {
+            if (!almacen || enArchivo > 150000)
+            {
+                almacen = ScriptableObject.CreateInstance<MallasRompibles>();
+                AssetDatabase.CreateAsset(almacen, carpeta + "/Trozos_" + (archivos++).ToString("D2") + ".asset"); enArchivo = 0;
+            }
+            AssetDatabase.AddObjectToAsset(x, almacen); enArchivo += x.vertexCount;
+        }
         int trozos = 0, zonas = 0; long tris = 0;
         foreach (var r in mapa.GetComponentsInChildren<MeshRenderer>())
         {
@@ -51,7 +62,7 @@ public static class TrocearMapa
                 t.subMeshCount = listas.Count;
                 for (int s = 0; s < listas.Count; s++) t.SetTriangles(listas[s], s);
                 MeshUtility.Optimize(t); t.RecalculateBounds();
-                AssetDatabase.AddObjectToAsset(t, almacen);
+                Guardar(t);
                 var go = new GameObject(t.name); go.transform.SetParent(r.transform, false);
                 go.AddComponent<MeshFilter>().sharedMesh = t;
                 var nr = go.AddComponent<MeshRenderer>(); nr.sharedMaterials = par.Value.Keys.Select(q => mats[q]).ToArray();
@@ -69,7 +80,7 @@ public static class TrocearMapa
                 { if (!id.TryGetValue(v[i], out int x)) { id[v[i]] = x = pos.Count; pos.Add(v[i]); } ind.Add(x); }
                 var col = new Mesh { name = r.name + "_Colision", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
                 col.SetVertices(pos); col.SetTriangles(ind, 0); col.RecalculateBounds();
-                AssetDatabase.AddObjectToAsset(col, almacen);
+                Guardar(col);
                 mc.sharedMesh = col;
             }
             GameObjectUtility.SetStaticEditorFlags(r.gameObject, 0);
@@ -79,6 +90,6 @@ public static class TrocearMapa
         }
         AssetDatabase.SaveAssets();
         Physics.SyncTransforms();
-        Debug.Log("GORILA trozos: " + trozos + " de " + zonas + " zonas, " + tris + " triángulos");
+        Debug.Log("GORILA trozos: " + trozos + " de " + zonas + " zonas, " + tris + " triángulos, en " + archivos + " archivos");
     }
 }

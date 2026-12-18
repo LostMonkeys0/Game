@@ -44,13 +44,13 @@ En Unity, menú **Gorila VR**:
 Qué trae:
 
 - Dos monstruos de tipos distintos por nivel: uno en el laberinto y otro en las minas.
-- Minas grandes con lava, y un laberinto con llaves, monedas, pilas y botiquines.
+- Un laberinto gigante (75 x 75 m) con 40 trampas, pilas y botiquines, y minas grandes con lava.
+- 60 monedas escondidas por todo el mapa: 10 en el búnker, 30 en el laberinto y 20 en las minas.
 - Láseres y pinchos que quitan vida. Al quedarte sin vida vuelves al principio del laberinto; los botiquines curan.
-- 140 objetos que el monstruo rompe si se atora (vuelven a aparecer a los 5 minutos).
+- 267 objetos que el monstruo rompe si se atora (vuelven a aparecer a los 5 minutos).
 
 Pendiente:
 
-- El monstruo del laberinto se atasca y no llega a la zona de las llaves.
-- Las llaves, monedas y pilas solo se cuentan: todavía no abren ni hacen nada.
-- Crear el APK con este mapa y probarlo en las gafas (manos, trampas, barra de vida y fluidez).
+- Las monedas y las pilas solo se cuentan: todavía no hacen nada.
+- Probar el APK en las gafas (manos, trampas, barra de vida, monedas y fluidez con el laberinto grande).
 - Antes de publicar el juego: comprobar los derechos de los sonidos grabados.

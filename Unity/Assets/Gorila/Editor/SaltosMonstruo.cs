@@ -20,6 +20,8 @@ public static class SaltosMonstruo
         sup.RemoveData(); foreach (var c in cajas) c.SetActive(false); sup.AddData(); Physics.SyncTransforms();
 
         var b = zona.GetComponent<Collider>().bounds; float y = pie.point.y;
+        // solo lo que está en el laberinto (también hay monedas en el búnker y en las minas)
+        objetos = objetos.Where(o => { var p = o.transform.position; return p.x > b.min.x + 0.2f && p.x < b.max.x - 0.2f && p.z > b.min.z + 0.2f && p.z < b.max.z - 0.2f && p.y > y - 1f && p.y < y + 3f; }).ToList();
         int W = Mathf.CeilToInt(b.size.x / F) + 1, H = Mathf.CeilToInt(b.size.z / F) + 1;
         Vector3 P(int c) => new Vector3(b.min.x + c % W * F, y, b.min.z + c / W * F);
         int C(Vector3 p) => Mathf.RoundToInt((p.x - b.min.x) / F) + W * Mathf.RoundToInt((p.z - b.min.z) / F);

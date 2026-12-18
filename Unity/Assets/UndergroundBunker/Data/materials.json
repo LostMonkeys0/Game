@@ -460,21 +460,6 @@
   "uvmapped": 0,
   "cutout": 0
  },
- "Lab_Floor_Tiles": {
-  "color": [
-   1,
-   1,
-   1
-  ],
-  "metal": 0.0,
-  "smooth": 0.4,
-  "emission": null,
-  "alpha": 1.0,
-  "tile": 1.6,
-  "tex": "surf_floor_tiles.jpg",
-  "uvmapped": 0,
-  "cutout": 0
- },
  "Lab_Floor": {
   "color": [
    1,
@@ -487,6 +472,21 @@
   "alpha": 1.0,
   "tile": 2.0,
   "tex": "surf_checker.jpg",
+  "uvmapped": 0,
+  "cutout": 0
+ },
+ "Lab_Floor_Tiles": {
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "metal": 0.0,
+  "smooth": 0.4,
+  "emission": null,
+  "alpha": 1.0,
+  "tile": 1.6,
+  "tex": "surf_floor_tiles.jpg",
   "uvmapped": 0,
   "cutout": 0
  },
@@ -505,6 +505,21 @@
   "uvmapped": 0,
   "cutout": 0
  },
+ "RedZone_Plates": {
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "metal": 0.0,
+  "smooth": 0.4,
+  "emission": null,
+  "alpha": 1.0,
+  "tile": 2.2,
+  "tex": "surf_concrete_blood.jpg",
+  "uvmapped": 0,
+  "cutout": 0
+ },
  "RedZone_Rust_Wall": {
   "color": [
    1,
@@ -520,7 +535,7 @@
   "uvmapped": 0,
   "cutout": 0
  },
- "RedZone_Plates": {
+ "Sewer_Brick_X": {
   "color": [
    1,
    1,
@@ -530,10 +545,39 @@
   "smooth": 0.4,
   "emission": null,
   "alpha": 1.0,
-  "tile": 2.2,
-  "tex": "surf_concrete_blood.jpg",
+  "tile": 2.0,
+  "tex": "surf_dark_stone.jpg",
   "uvmapped": 0,
   "cutout": 0
+ },
+ "Lab_Wall_Concrete": {
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "metal": 0.0,
+  "smooth": 0.4,
+  "emission": null,
+  "alpha": 1.0,
+  "tile": 2.0,
+  "tex": "surf_concrete.jpg",
+  "uvmapped": 0,
+  "cutout": 0
+ },
+ "Lab_Base_Cyan": {
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "metal": 0.5,
+  "smooth": 0.4,
+  "emission": null,
+  "alpha": 1.0,
+  "tile": 2.0,
+  "tex": "Lab_Base_Cyan.jpg",
+  "nrm": "Lab_Base_Cyan_N.jpg"
  },
  "Sewer_Rust_Wall": {
   "color": [
@@ -565,51 +609,7 @@
   "uvmapped": 0,
   "cutout": 0
  },
- "Lab_Base_Cyan": {
-  "color": [
-   1,
-   1,
-   1
-  ],
-  "metal": 0.5,
-  "smooth": 0.4,
-  "emission": null,
-  "alpha": 1.0,
-  "tile": 2.0,
-  "tex": "Lab_Base_Cyan.jpg",
-  "nrm": "Lab_Base_Cyan_N.jpg"
- },
- "Lab_Wall_Concrete": {
-  "color": [
-   1,
-   1,
-   1
-  ],
-  "metal": 0.0,
-  "smooth": 0.4,
-  "emission": null,
-  "alpha": 1.0,
-  "tile": 2.0,
-  "tex": "surf_concrete.jpg",
-  "uvmapped": 0,
-  "cutout": 0
- },
- "Sewer_Brick_X": {
-  "color": [
-   1,
-   1,
-   1
-  ],
-  "metal": 0.0,
-  "smooth": 0.4,
-  "emission": null,
-  "alpha": 1.0,
-  "tile": 2.0,
-  "tex": "surf_dark_stone.jpg",
-  "uvmapped": 0,
-  "cutout": 0
- },
- "Maze_Wall_X": {
+ "Maze_Wall_Cracked": {
   "color": [
    1,
    1,
@@ -620,7 +620,7 @@
   "emission": null,
   "alpha": 1.0,
   "tile": 2.5,
-  "tex": "surf_concrete_moss.jpg",
+  "tex": "surf_concrete_cracked.jpg",
   "uvmapped": 0,
   "cutout": 0
  },
@@ -639,7 +639,7 @@
   "uvmapped": 0,
   "cutout": 0
  },
- "Maze_Wall_Cracked": {
+ "Maze_Wall_X": {
   "color": [
    1,
    1,
@@ -650,7 +650,7 @@
   "emission": null,
   "alpha": 1.0,
   "tile": 2.5,
-  "tex": "surf_concrete_cracked.jpg",
+  "tex": "surf_concrete_moss.jpg",
   "uvmapped": 0,
   "cutout": 0
  },
@@ -759,6 +759,22 @@
   "uvmapped": 0,
   "cutout": 0
  },
+ "Glow_Cyan": {
+  "color": [
+   0.10000000149011612,
+   0.800000011920929,
+   1.0
+  ],
+  "metal": 0.0,
+  "smooth": 0.699999988079071,
+  "emission": [
+   0.4000000059604645,
+   3.200000047683716,
+   4.0
+  ],
+  "alpha": 1.0,
+  "tile": 3.0
+ },
  "Toxic_Slime": {
   "color": [
    0.4000000059604645,
@@ -775,7 +791,7 @@
   "alpha": 1.0,
   "tile": 3.0
  },
- "Pic_spr_barrel_wood": {
+ "Pic_spr_barrel_fire": {
   "color": [
    1,
    1,
@@ -786,25 +802,9 @@
   "emission": null,
   "alpha": 1.0,
   "tile": 1.0,
-  "tex": "spr_barrel_wood.png",
+  "tex": "spr_barrel_fire.png",
   "uvmapped": 1,
   "cutout": 0
- },
- "Glow_Cyan": {
-  "color": [
-   0.10000000149011612,
-   0.800000011920929,
-   1.0
-  ],
-  "metal": 0.0,
-  "smooth": 0.699999988079071,
-  "emission": [
-   0.4000000059604645,
-   3.200000047683716,
-   4.0
-  ],
-  "alpha": 1.0,
-  "tile": 3.0
  },
  "Glass_Tank": {
   "color": [
@@ -864,22 +864,7 @@
   "uvmapped": 1,
   "cutout": 0
  },
- "Pic_spr_crate_x": {
-  "color": [
-   1,
-   1,
-   1
-  ],
-  "metal": 0.0,
-  "smooth": 0.19999998807907104,
-  "emission": null,
-  "alpha": 1.0,
-  "tile": 1.0,
-  "tex": "spr_crate_x.png",
-  "uvmapped": 1,
-  "cutout": 0
- },
- "Pic_spr_barrel_fire": {
+ "Pic_spr_barrel_wood": {
   "color": [
    1,
    1,
@@ -890,7 +875,22 @@
   "emission": null,
   "alpha": 1.0,
   "tile": 1.0,
-  "tex": "spr_barrel_fire.png",
+  "tex": "spr_barrel_wood.png",
+  "uvmapped": 1,
+  "cutout": 0
+ },
+ "Pic_spr_crate_small": {
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "metal": 0.0,
+  "smooth": 0.19999998807907104,
+  "emission": null,
+  "alpha": 1.0,
+  "tile": 1.0,
+  "tex": "spr_crate_small.png",
   "uvmapped": 1,
   "cutout": 0
  },
@@ -909,7 +909,7 @@
   "uvmapped": 1,
   "cutout": 0
  },
- "Pic_spr_crate_small": {
+ "Pic_spr_crate_x": {
   "color": [
    1,
    1,
@@ -920,7 +920,7 @@
   "emission": null,
   "alpha": 1.0,
   "tile": 1.0,
-  "tex": "spr_crate_small.png",
+  "tex": "spr_crate_x.png",
   "uvmapped": 1,
   "cutout": 0
  },
@@ -954,38 +954,6 @@
   "tex": "gen_blood_splat_2.png",
   "uvmapped": 1,
   "cutout": 1
- },
- "Pickup_Gold": {
-  "color": [
-   1.0,
-   0.7200000286102295,
-   0.15000000596046448
-  ],
-  "metal": 1.0,
-  "smooth": 0.75,
-  "emission": [
-   3.0,
-   1.8600000143051147,
-   0.30000000447034836
-  ],
-  "alpha": 1.0,
-  "tile": 3.0
- },
- "Pickup_Gold_FloorGlow": {
-  "color": [
-   1.0,
-   0.6499999761581421,
-   0.15000000596046448
-  ],
-  "metal": 0.0,
-  "smooth": 0.5,
-  "emission": [
-   0.6000000238418579,
-   0.3900000011920923,
-   0.09000000715255752
-  ],
-  "alpha": 1.0,
-  "tile": 3.0
  },
  "Pickup_Battery": {
   "color": [
@@ -1079,6 +1047,33 @@
   "alpha": 1.0,
   "tile": 3.0
  },
+ "Screen_Dead": {
+  "color": [
+   0.009999999776482582,
+   0.009999999776482582,
+   0.012000000104308128
+  ],
+  "metal": 0.0,
+  "smooth": 0.8499999940395355,
+  "emission": null,
+  "alpha": 1.0,
+  "tile": 3.0
+ },
+ "Pic_gen_blood_splat_0": {
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "metal": 0.0,
+  "smooth": 0.3999999761581421,
+  "emission": null,
+  "alpha": 1.0,
+  "tile": 1.0,
+  "tex": "gen_blood_splat_0.png",
+  "uvmapped": 1,
+  "cutout": 1
+ },
  "Body_Bag": {
   "color": [
    0.03999999910593033,
@@ -1133,17 +1128,20 @@
   "uvmapped": 1,
   "cutout": 1
  },
- "Screen_Dead": {
+ "Pic_gen_blood_splat_3": {
   "color": [
-   0.009999999776482582,
-   0.009999999776482582,
-   0.012000000104308128
+   1,
+   1,
+   1
   ],
   "metal": 0.0,
-  "smooth": 0.8499999940395355,
+  "smooth": 0.3999999761581421,
   "emission": null,
   "alpha": 1.0,
-  "tile": 3.0
+  "tile": 1.0,
+  "tex": "gen_blood_splat_3.png",
+  "uvmapped": 1,
+  "cutout": 1
  },
  "Locker_Green": {
   "color": [
@@ -1186,21 +1184,6 @@
   "uvmapped": 1,
   "cutout": 1
  },
- "Pic_gen_blood_splat_3": {
-  "color": [
-   1,
-   1,
-   1
-  ],
-  "metal": 0.0,
-  "smooth": 0.3999999761581421,
-  "emission": null,
-  "alpha": 1.0,
-  "tile": 1.0,
-  "tex": "gen_blood_splat_3.png",
-  "uvmapped": 1,
-  "cutout": 1
- },
  "Bone_Maze": {
   "color": [
    0.7799999713897705,
@@ -1212,21 +1195,6 @@
   "emission": null,
   "alpha": 1.0,
   "tile": 3.0
- },
- "Pic_gen_blood_splat_0": {
-  "color": [
-   1,
-   1,
-   1
-  ],
-  "metal": 0.0,
-  "smooth": 0.3999999761581421,
-  "emission": null,
-  "alpha": 1.0,
-  "tile": 1.0,
-  "tex": "gen_blood_splat_0.png",
-  "uvmapped": 1,
-  "cutout": 1
  },
  "Old_Mattress": {
   "color": [
@@ -1286,7 +1254,7 @@
   "uvmapped": 1,
   "cutout": 1
  },
- "Pic_gen_blood_drips_1": {
+ "Pic_spr_cloth_blood": {
   "color": [
    1,
    1,
@@ -1297,7 +1265,22 @@
   "emission": null,
   "alpha": 1.0,
   "tile": 1.0,
-  "tex": "gen_blood_drips_1.png",
+  "tex": "spr_cloth_blood.png",
+  "uvmapped": 1,
+  "cutout": 1
+ },
+ "Pic_gen_blood_drips_2": {
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "metal": 0.0,
+  "smooth": 0.3999999761581421,
+  "emission": null,
+  "alpha": 1.0,
+  "tile": 1.0,
+  "tex": "gen_blood_drips_2.png",
   "uvmapped": 1,
   "cutout": 1
  },
@@ -1346,7 +1329,7 @@
   "uvmapped": 1,
   "cutout": 1
  },
- "Pic_spr_door_jail": {
+ "Pic_gen_blood_drips_1": {
   "color": [
    1,
    1,
@@ -1357,97 +1340,7 @@
   "emission": null,
   "alpha": 1.0,
   "tile": 1.0,
-  "tex": "spr_door_jail.png",
-  "uvmapped": 1,
-  "cutout": 1
- },
- "Pic_gen_blood_drips_2": {
-  "color": [
-   1,
-   1,
-   1
-  ],
-  "metal": 0.0,
-  "smooth": 0.3999999761581421,
-  "emission": null,
-  "alpha": 1.0,
-  "tile": 1.0,
-  "tex": "gen_blood_drips_2.png",
-  "uvmapped": 1,
-  "cutout": 1
- },
- "Pic_spr_door_metal2": {
-  "color": [
-   1,
-   1,
-   1
-  ],
-  "metal": 0.0,
-  "smooth": 0.3999999761581421,
-  "emission": null,
-  "alpha": 1.0,
-  "tile": 1.0,
-  "tex": "spr_door_metal2.png",
-  "uvmapped": 1,
-  "cutout": 1
- },
- "Pic_spr_cloth_blood": {
-  "color": [
-   1,
-   1,
-   1
-  ],
-  "metal": 0.0,
-  "smooth": 0.3999999761581421,
-  "emission": null,
-  "alpha": 1.0,
-  "tile": 1.0,
-  "tex": "spr_cloth_blood.png",
-  "uvmapped": 1,
-  "cutout": 1
- },
- "Pic_spr_grate": {
-  "color": [
-   1,
-   1,
-   1
-  ],
-  "metal": 0.0,
-  "smooth": 0.3999999761581421,
-  "emission": null,
-  "alpha": 1.0,
-  "tile": 1.0,
-  "tex": "spr_grate.png",
-  "uvmapped": 1,
-  "cutout": 1
- },
- "Pic_spr_door_boarded": {
-  "color": [
-   1,
-   1,
-   1
-  ],
-  "metal": 0.0,
-  "smooth": 0.3999999761581421,
-  "emission": null,
-  "alpha": 1.0,
-  "tile": 1.0,
-  "tex": "spr_door_boarded.png",
-  "uvmapped": 1,
-  "cutout": 1
- },
- "Pic_spr_door_wood": {
-  "color": [
-   1,
-   1,
-   1
-  ],
-  "metal": 0.0,
-  "smooth": 0.3999999761581421,
-  "emission": null,
-  "alpha": 1.0,
-  "tile": 1.0,
-  "tex": "spr_door_wood.png",
+  "tex": "gen_blood_drips_1.png",
   "uvmapped": 1,
   "cutout": 1
  },
@@ -1466,21 +1359,6 @@
   "uvmapped": 1,
   "cutout": 1
  },
- "Pic_gen_blood_drips_0": {
-  "color": [
-   1,
-   1,
-   1
-  ],
-  "metal": 0.0,
-  "smooth": 0.3999999761581421,
-  "emission": null,
-  "alpha": 1.0,
-  "tile": 1.0,
-  "tex": "gen_blood_drips_0.png",
-  "uvmapped": 1,
-  "cutout": 1
- },
  "Pic_gen_graffiti_run": {
   "color": [
    1,
@@ -1493,6 +1371,51 @@
   "alpha": 1.0,
   "tile": 1.0,
   "tex": "gen_graffiti_run.png",
+  "uvmapped": 1,
+  "cutout": 1
+ },
+ "Pic_gen_poster_exit": {
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "metal": 0.0,
+  "smooth": 0.3999999761581421,
+  "emission": null,
+  "alpha": 1.0,
+  "tile": 1.0,
+  "tex": "gen_poster_exit.png",
+  "uvmapped": 1,
+  "cutout": 1
+ },
+ "Pic_spr_door_jail": {
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "metal": 0.0,
+  "smooth": 0.3999999761581421,
+  "emission": null,
+  "alpha": 1.0,
+  "tile": 1.0,
+  "tex": "spr_door_jail.png",
+  "uvmapped": 1,
+  "cutout": 1
+ },
+ "Pic_gen_tally": {
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "metal": 0.0,
+  "smooth": 0.3999999761581421,
+  "emission": null,
+  "alpha": 1.0,
+  "tile": 1.0,
+  "tex": "gen_tally.png",
   "uvmapped": 1,
   "cutout": 1
  },
@@ -1511,6 +1434,66 @@
   "uvmapped": 1,
   "cutout": 1
  },
+ "Pic_gen_blood_drips_0": {
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "metal": 0.0,
+  "smooth": 0.3999999761581421,
+  "emission": null,
+  "alpha": 1.0,
+  "tile": 1.0,
+  "tex": "gen_blood_drips_0.png",
+  "uvmapped": 1,
+  "cutout": 1
+ },
+ "Pic_spr_door_wood": {
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "metal": 0.0,
+  "smooth": 0.3999999761581421,
+  "emission": null,
+  "alpha": 1.0,
+  "tile": 1.0,
+  "tex": "spr_door_wood.png",
+  "uvmapped": 1,
+  "cutout": 1
+ },
+ "Pic_spr_door_metal2": {
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "metal": 0.0,
+  "smooth": 0.3999999761581421,
+  "emission": null,
+  "alpha": 1.0,
+  "tile": 1.0,
+  "tex": "spr_door_metal2.png",
+  "uvmapped": 1,
+  "cutout": 1
+ },
+ "Pic_spr_door_boarded": {
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "metal": 0.0,
+  "smooth": 0.3999999761581421,
+  "emission": null,
+  "alpha": 1.0,
+  "tile": 1.0,
+  "tex": "spr_door_boarded.png",
+  "uvmapped": 1,
+  "cutout": 1
+ },
  "Pic_spr_vent": {
   "color": [
    1,
@@ -1526,7 +1509,7 @@
   "uvmapped": 1,
   "cutout": 1
  },
- "Pic_spr_lockers": {
+ "Pic_spr_grate": {
   "color": [
    1,
    1,
@@ -1537,22 +1520,7 @@
   "emission": null,
   "alpha": 1.0,
   "tile": 1.0,
-  "tex": "spr_lockers.png",
-  "uvmapped": 1,
-  "cutout": 1
- },
- "Pic_gen_tally": {
-  "color": [
-   1,
-   1,
-   1
-  ],
-  "metal": 0.0,
-  "smooth": 0.3999999761581421,
-  "emission": null,
-  "alpha": 1.0,
-  "tile": 1.0,
-  "tex": "gen_tally.png",
+  "tex": "spr_grate.png",
   "uvmapped": 1,
   "cutout": 1
  },
@@ -1586,63 +1554,6 @@
   "uvmapped": 1,
   "cutout": 1
  },
- "Pic_spr_flashlight": {
-  "color": [
-   1,
-   1,
-   1
-  ],
-  "metal": 0.0,
-  "smooth": 0.3999999761581421,
-  "emission": null,
-  "alpha": 1.0,
-  "tile": 1.0,
-  "tex": "spr_flashlight.png",
-  "uvmapped": 1,
-  "cutout": 1
- },
- "Bone": {
-  "color": [
-   0.7799999713897705,
-   0.7200000286102295,
-   0.6000000238418579
-  ],
-  "metal": 0.0,
-  "smooth": 0.3500000238418579,
-  "emission": null,
-  "alpha": 1.0,
-  "tile": 3.0
- },
- "Pic_spr_barricade": {
-  "color": [
-   1,
-   1,
-   1
-  ],
-  "metal": 0.0,
-  "smooth": 0.3999999761581421,
-  "emission": null,
-  "alpha": 1.0,
-  "tile": 1.0,
-  "tex": "spr_barricade.png",
-  "uvmapped": 1,
-  "cutout": 1
- },
- "Pic_spr_medkit": {
-  "color": [
-   1,
-   1,
-   1
-  ],
-  "metal": 0.20000000298023224,
-  "smooth": 0.3999999761581421,
-  "emission": null,
-  "alpha": 1.0,
-  "tile": 1.0,
-  "tex": "spr_medkit.png",
-  "uvmapped": 1,
-  "cutout": 0
- },
  "Pic_spr_can_bio": {
   "color": [
    1,
@@ -1657,6 +1568,21 @@
   "tex": "spr_can_bio.png",
   "uvmapped": 1,
   "cutout": 0
+ },
+ "Pic_spr_flashlight": {
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "metal": 0.0,
+  "smooth": 0.3999999761581421,
+  "emission": null,
+  "alpha": 1.0,
+  "tile": 1.0,
+  "tex": "spr_flashlight.png",
+  "uvmapped": 1,
+  "cutout": 1
  },
  "Pic_spr_jerrycan": {
   "color": [
@@ -1685,6 +1611,48 @@
   "alpha": 1.0,
   "tile": 3.0
  },
+ "Pic_spr_barricade": {
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "metal": 0.0,
+  "smooth": 0.3999999761581421,
+  "emission": null,
+  "alpha": 1.0,
+  "tile": 1.0,
+  "tex": "spr_barricade.png",
+  "uvmapped": 1,
+  "cutout": 1
+ },
+ "Bone": {
+  "color": [
+   0.7799999713897705,
+   0.7200000286102295,
+   0.6000000238418579
+  ],
+  "metal": 0.0,
+  "smooth": 0.3500000238418579,
+  "emission": null,
+  "alpha": 1.0,
+  "tile": 3.0
+ },
+ "Pic_spr_medkit": {
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "metal": 0.20000000298023224,
+  "smooth": 0.3999999761581421,
+  "emission": null,
+  "alpha": 1.0,
+  "tile": 1.0,
+  "tex": "spr_medkit.png",
+  "uvmapped": 1,
+  "cutout": 0
+ },
  "Pic_spr_metal_box": {
   "color": [
    1,
@@ -1699,6 +1667,18 @@
   "tex": "spr_metal_box.png",
   "uvmapped": 1,
   "cutout": 0
+ },
+ "Coin_Gold": {
+  "color": [
+   1.0,
+   0.7400000095367432,
+   0.25
+  ],
+  "metal": 1.0,
+  "smooth": 0.699999988079071,
+  "emission": null,
+  "alpha": 1.0,
+  "tile": 3.0
  },
  "Cave_Rock": {
   "color": [
@@ -2110,6 +2090,21 @@
   "uvmapped": 1,
   "cutout": 1
  },
+ "Pic_gen_graffiti_dont": {
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "metal": 0.0,
+  "smooth": 0.3999999761581421,
+  "emission": null,
+  "alpha": 1.0,
+  "tile": 1.0,
+  "tex": "gen_graffiti_dont.png",
+  "uvmapped": 1,
+  "cutout": 1
+ },
  "Pic_spr_hole": {
   "color": [
    1,
@@ -2124,6 +2119,33 @@
   "tex": "spr_hole.png",
   "uvmapped": 1,
   "cutout": 1
+ },
+ "Rope": {
+  "color": [
+   0.41999998688697815,
+   0.30000001192092896,
+   0.1599999964237213
+  ],
+  "metal": 0.0,
+  "smooth": 0.050000011920928955,
+  "emission": null,
+  "alpha": 1.0,
+  "tile": 3.0
+ },
+ "Pic_spr_toolbox": {
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "metal": 0.20000000298023224,
+  "smooth": 0.3999999761581421,
+  "emission": null,
+  "alpha": 1.0,
+  "tile": 1.0,
+  "tex": "spr_toolbox.png",
+  "uvmapped": 1,
+  "cutout": 0
  },
  "Pic_spr_tnt_timer": {
   "color": [
@@ -2152,33 +2174,6 @@
   "alpha": 1.0,
   "tile": 1.0,
   "tex": "spr_ammo_box.png",
-  "uvmapped": 1,
-  "cutout": 0
- },
- "Rope": {
-  "color": [
-   0.41999998688697815,
-   0.30000001192092896,
-   0.1599999964237213
-  ],
-  "metal": 0.0,
-  "smooth": 0.050000011920928955,
-  "emission": null,
-  "alpha": 1.0,
-  "tile": 3.0
- },
- "Pic_spr_toolbox": {
-  "color": [
-   1,
-   1,
-   1
-  ],
-  "metal": 0.20000000298023224,
-  "smooth": 0.3999999761581421,
-  "emission": null,
-  "alpha": 1.0,
-  "tile": 1.0,
-  "tex": "spr_toolbox.png",
   "uvmapped": 1,
   "cutout": 0
  }

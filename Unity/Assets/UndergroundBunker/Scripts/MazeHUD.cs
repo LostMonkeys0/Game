@@ -1,14 +1,19 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// Counts what the player picked up and shows a red flash when a trap catches them.
+// Counts what the player picked up (coins x / total) and shows a red flash when a trap catches them.
 public class MazeHUD : MonoBehaviour
 {
     static readonly Dictionary<string, int> got = new Dictionary<string, int>();
     static float hitTime = -10; static string hitBy = "";
-    const int TotalKeys = 3;
+    static int totalCoins;
 
-    void Awake() { got.Clear(); hitTime = -10; }
+    void Awake()
+    {
+        got.Clear(); hitTime = -10; totalCoins = 0;
+        foreach (var t in FindObjectsOfType<Transform>())       // coins are hidden all over the map
+            if (t.name.StartsWith("PICKUP_Coin")) totalCoins++;
+    }
 
     public static void Add(string kind) { got.TryGetValue(kind, out int n); got[kind] = n + 1; }
     public static void Hit(string by) { hitTime = Time.time; hitBy = by; }
@@ -18,7 +23,7 @@ public class MazeHUD : MonoBehaviour
     {
         var st = new GUIStyle(GUI.skin.label) { fontSize = 18, fontStyle = FontStyle.Bold };
         st.normal.textColor = Color.white;
-        GUI.Label(new Rect(16, 12, 600, 30), $"Keys {N("Key")}/{TotalKeys}   Coins {N("Coin")}   Batteries {N("Battery")}   Medkits {N("Medkit")}", st);
+        GUI.Label(new Rect(16, 12, 600, 30), $"Coins {N("Coin")}/{totalCoins}   Batteries {N("Battery")}   Medkits {N("Medkit")}", st);
         float t = Time.time - hitTime;
         if (t < 1.5f)
         {

@@ -29,6 +29,7 @@ public class ControlesPC : MonoBehaviour
     Transform manoI, manoD;
     Quaternion giroI, giroD;
     float vy, fase;
+    float tSuelo = -1f, tPulsado = -1f;     // el salto vale un momento después de salir de un borde o pulsado justo antes de aterrizar
     Vector3 inicio, seguro;      // seguro: último suelo del mapa que pisaste
     GUIStyle titulo, texto, marcador;
 
@@ -176,6 +177,8 @@ public class ControlesPC : MonoBehaviour
         bool tope = Physics.CheckCapsule(delante + Vector3.up * 0.33f, delante + Vector3.up * (cc.height - 0.3f), 0.25f,
                                          ~(1 << gameObject.layer), QueryTriggerInteraction.Ignore);
         bool trepa = EnEscalera && (e.mover.y < -0.1f || (e.mover.y > 0.1f && (tope || (cabeceo > 35f && !cc.isGrounded))));
+        if (e.saltar) tPulsado = Time.time;
+        if (cc.isGrounded) tSuelo = Time.time;
         if (trepa)
         {
             // W sube y S baja; mirando hacia abajo, W también baja
@@ -183,7 +186,8 @@ public class ControlesPC : MonoBehaviour
             vy = sentido * TREPAR;
             vel = dir * (sentido < 0f && cc.isGrounded ? rapidez : 0.8f);
         }
-        else if (cc.isGrounded) vy = e.saltar ? SALTO : -2f;
+        else if (Time.time - tPulsado < 0.15f && Time.time - tSuelo < 0.15f && vy <= 0f) { vy = SALTO; tPulsado = tSuelo = -1f; }
+        else if (cc.isGrounded) vy = -2f;
         else vy = Mathf.Max(vy - GRAVEDAD * dt, -18f);
         vel.y = vy;
         var golpe = cc.Move(vel * dt);
@@ -256,10 +260,10 @@ public class ControlesPC : MonoBehaviour
         }
         if (!pausa)
         {
-            if (Partida.Atrapado || Recogible.Total("Key") == 0) return;
+            if (Partida.Atrapado || Recogible.Todos.Count + Recogible.Cogidos("Coin") == 0) return;
             marcador ??= new GUIStyle(GUI.skin.label) { fontStyle = FontStyle.Bold };
             marcador.normal.textColor = new Color(1f, 0.9f, 0.6f); marcador.fontSize = Mathf.RoundToInt(18 * u);
-            GUI.Label(new Rect(16 * u, 12 * u, Screen.width, 30 * u), "Keys " + Recogible.Cogidos("Key") + "/" + Recogible.Total("Key") + "    Coins " + Recogible.Cogidos("Coin")
+            GUI.Label(new Rect(16 * u, 12 * u, Screen.width, 30 * u), (Recogible.Total("Key") > 0 ? "Keys " + Recogible.Cogidos("Key") + "/" + Recogible.Total("Key") + "    " : "") + "Coins " + Recogible.Cogidos("Coin") + "/" + Recogible.Total("Coin")
                 + "    Batteries " + Recogible.Cogidos("Battery") + "    Medkits " + Recogible.Cogidos("Medkit"), marcador);
             return;
         }
