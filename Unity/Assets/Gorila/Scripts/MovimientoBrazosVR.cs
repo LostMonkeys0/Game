@@ -31,8 +31,18 @@ public class MovimientoBrazosVR : MonoBehaviour
     public float velocidadMinima = 0.4f;
     [Tooltip("Fotogramas que se promedian para la velocidad de la mano")]
     public int muestrasVelocidad = 5;
-    [Tooltip("Brazos de gorila: la mano llega este tanto más lejos del hombro que la tuya (para apoyarla en el suelo sin agacharte del todo)")]
-    public float extensionBrazos = 1.25f;
+    [Tooltip("Brazos de gorila: la mano llega este tanto más lejos del hombro que la tuya (1 = igual que la tuya)")]
+    public float extensionBrazos = 1f;
+    [Tooltip("El suelo del juego queda a la altura de tu cadera: tocas el suelo con las manos sin agacharte")]
+    public bool sueloEnCadera = true;
+    [Tooltip("Altura de la cadera respecto a la de los ojos (0.55 = un poco más de la mitad)")]
+    public float factorCadera = 0.55f;
+
+    [Tooltip("Cuerpo de gorila con hombros y brazos. Apagado: solo las manos de gorila en los mandos (como en la primera versión)")]
+    public bool cuerpoConBrazos = false;
+
+    float bajada, puesta = float.NaN, ojosMax, tPrimera = -1f;
+    bool reiniciarManos;
 
     BrazosGorila brazos;
 
@@ -87,7 +97,7 @@ public class MovimientoBrazosVR : MonoBehaviour
     {
         // el gorila entero, con hombros y brazos; las manos sueltas de los mandos se esconden
         var cuerpo = transform.Find("CuerpoGorila");
-        if (cuerpo && cabeza)
+        if (cuerpoConBrazos && cuerpo && cabeza)
         {
             cuerpo.gameObject.SetActive(true); brazos = cuerpo.GetComponent<BrazosGorila>(); brazos.enabled = true; brazos.vr = true; brazos.Preparar(cabeza);
             foreach (var m in new[] { mandoIzquierdo, mandoDerecho })
@@ -112,8 +122,34 @@ public class MovimientoBrazosVR : MonoBehaviour
         return h + (m.mando.position - h) * extensionBrazos;
     }
 
+    /// Baja la cámara y los mandos juntos para que el suelo del juego quede a la altura de tu cadera de verdad.
+    /// Mide tu altura los primeros segundos con las gafas puestas y no la vuelve a cambiar.
+    void AjustarAltura()
+    {
+        if (!sueloEnCadera || !cabeza) return;
+        var off = cabeza.parent; if (!off || off == transform) return;
+        float y = off.localPosition.y;
+        float baseY = (!float.IsNaN(puesta) && Mathf.Abs(y - puesta) < 1e-4f) ? y - bajada : y;   // si XR la ha cambiado, esa es la nueva base
+        float ojos = cabeza.position.y - transform.position.y - (y - baseY);                        // tu altura de ojos de verdad
+        if (ojos > 0.8f && ojos < 2.3f && (tPrimera < 0f || Time.time - tPrimera < 3f))
+        {
+            if (tPrimera < 0f) tPrimera = Time.time;
+            if (ojos > ojosMax) { ojosMax = ojos; bajada = -ojosMax * factorCadera; }
+        }
+        float nueva = baseY + bajada;
+        if (float.IsNaN(puesta) || Mathf.Abs(off.localPosition.y - nueva) > 1e-4f)
+        {
+            var p = off.localPosition; p.y = nueva; off.localPosition = p;
+            reiniciarManos = true;
+        }
+        puesta = nueva;
+    }
+
+    void Update() => AjustarAltura();
+
     void LateUpdate()
     {
+        AjustarAltura();
         if (!brazos) return;
         brazos.munecaI = Punto(izquierda); brazos.munecaD = Punto(derecha);
     }
@@ -146,6 +182,14 @@ public class MovimientoBrazosVR : MonoBehaviour
 
     void FixedUpdate()
     {
+        AjustarAltura();
+        if (reiniciarManos)
+        {
+            // la cámara y los mandos han bajado: que las manos no lo tomen como un empujón
+            reiniciarManos = false;
+            foreach (var m in new[] { izquierda, derecha })
+            { m.apoyada = false; m.separacion = 0f; System.Array.Clear(m.historial, 0, m.historial.Length); m.ultimaPosicion = Punto(m); }
+        }
         Vector3 desplazamiento = Vector3.zero;
         int apoyadas = 0;
         foreach (var m in new[] { izquierda, derecha })

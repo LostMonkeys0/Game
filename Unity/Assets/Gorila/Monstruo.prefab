@@ -69,7 +69,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Gorila::MonstruoIA
   objetivo: {fileID: 0}
-  animator: {fileID: 5020457578527210570}
+  animator: {fileID: 8534032766031068853}
   tipo: 0
   velocidadCaminar: 2
   velocidadCorrer: 4.8
@@ -140,14 +140,14 @@ PrefabInstance:
     m_AddedComponents:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 62ab182da051ad14b8ebf688d43c93d7, type: 3}
       insertIndex: -1
-      addedObject: {fileID: 5020457578527210570}
+      addedObject: {fileID: 8534032766031068853}
   m_SourcePrefab: {fileID: 100100000, guid: 62ab182da051ad14b8ebf688d43c93d7, type: 3}
 --- !u!1 &5987842389825958381 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 62ab182da051ad14b8ebf688d43c93d7, type: 3}
   m_PrefabInstance: {fileID: 6906409925800823996}
   m_PrefabAsset: {fileID: 0}
---- !u!95 &5020457578527210570
+--- !u!95 &8534032766031068853
 Animator:
   serializedVersion: 7
   m_ObjectHideFlags: 0

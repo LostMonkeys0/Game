@@ -14,7 +14,7 @@ public class BrazosGorila : MonoBehaviour
     public float inclinacion;                   // grados que se echa el pecho hacia delante
     public Transform camara;
     public bool vr;                             // en las gafas: el cuerpo sigue el giro de la cabeza, no el del jugador
-    float guinadaVR; bool guinadaLista;
+    float guinadaVR; bool guinadaLista, escalaLista; float escalaVR = 1f;
     Quaternion Marco => vr ? Quaternion.Euler(0f, guinadaVR, 0f) : transform.parent.rotation;
 
     class Brazo { public Transform hombro, brazo, antebrazo, mano; public List<(Transform b, Transform p)> dedos = new List<(Transform, Transform)>(); public float lado; }
@@ -81,6 +81,15 @@ public class BrazosGorila : MonoBehaviour
             if (mira.sqrMagnitude < 0.01f) mira = camara.up * -Mathf.Sign(camara.forward.y); mira.y = 0f;
             float objetivo = Mathf.Atan2(mira.x, mira.z) * Mathf.Rad2Deg;
             guinadaVR = guinadaLista ? Mathf.LerpAngle(guinadaVR, objetivo, 1f - Mathf.Exp(-6f * Time.deltaTime)) : objetivo; guinadaLista = true;
+        }
+        if (vr && puntoLocal.y > 0.1f)
+        {
+            // en las gafas el suelo está a tu cadera: el gorila es más bajo. Se encoge para que sus ojos estén en los tuyos,
+            // pero los brazos no: así siguen llegando a tus manos.
+            float s = Mathf.Clamp((camara.position.y - transform.parent.position.y) / puntoLocal.y, 0.3f, 1.3f);
+            escalaVR = escalaLista ? Mathf.Lerp(escalaVR, s, 1f - Mathf.Exp(-4f * Time.deltaTime)) : s; escalaLista = true;
+            transform.localScale = Vector3.one * escalaVR;
+            foreach (var b in new[] { izq, der }) { b.brazo.localScale = Vector3.one * (LARGO_BRAZOS / escalaVR); b.mano.localScale = Vector3.one * (0.8f / LARGO_BRAZOS); }   // manos de tamaño normal
         }
         transform.rotation = Marco * giroBase;
         transform.position += camara.position - transform.TransformPoint(puntoLocal);

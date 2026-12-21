@@ -70,7 +70,8 @@ public static class MontarEscenaVR
         // fuera los punteros de serie (rayo rojo, teletransporte, toque): aquí te mueves con los brazos
         int quitados = 0;
         foreach (var t in rig.GetComponentsInChildren<Transform>(true))
-            if (t && t.gameObject.activeSelf && (t.name.Contains("Interactor") || t.name.Contains("Teleport") || t.name == "LineVisual" || t.name == "NearFar" || t.name.StartsWith("Poke")))
+            if (t && t.gameObject.activeSelf && (t.name.Contains("Interactor") || t.name.Contains("Teleport") || t.name == "LineVisual" || t.name == "NearFar" || t.name.StartsWith("Poke")
+                || t.name.EndsWith("Controller Visual") || t.name == "UniversalController" || t.name == "XRController"))   // y el modelo del mando: solo se ven las manos de gorila
             { t.gameObject.SetActive(false); quitados++; }
         foreach (var l in rig.GetComponentsInChildren<LineRenderer>(true)) l.enabled = false;
         Debug.Log("GORILA punteros de los mandos quitados: " + quitados);
