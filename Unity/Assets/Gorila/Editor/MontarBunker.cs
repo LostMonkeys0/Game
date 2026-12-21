@@ -97,6 +97,16 @@ public static class MontarBunker
 
         // 4) jugador VR con manos de gorila
         var rig = MontarEscenaVR.CrearJugador(xrPrefab, manosRuta, Vector3.zero, out _, out _);
+        // el cuerpo del gorila con brazos (solo lo usa la versión de PC; en las gafas se queda apagado)
+        string cuerpoRuta = MontarEscenaVR.Buscar("Jugador", ".fbx");
+        if (cuerpoRuta != null)
+        {
+            var cuerpo = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(cuerpoRuta));
+            PrefabUtility.UnpackPrefabInstance(cuerpo, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
+            cuerpo.name = "CuerpoGorila"; cuerpo.transform.SetParent(rig.transform, false);
+            foreach (var t in cuerpo.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = MontarEscenaVR.CAPA_JUGADOR;
+            cuerpo.AddComponent<BrazosGorila>(); cuerpo.SetActive(false);
+        }
         var cam = rig.GetComponentInChildren<Camera>(true);
         if (cam)
         {

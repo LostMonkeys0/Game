@@ -67,6 +67,14 @@ public static class MontarEscenaVR
         mov.mandoIzquierdo = izq; mov.mandoDerecho = der;
         mov.capasSuelo = ~(1 << CAPA_JUGADOR);
 
+        // fuera los punteros de serie (rayo rojo, teletransporte, toque): aquí te mueves con los brazos
+        int quitados = 0;
+        foreach (var t in rig.GetComponentsInChildren<Transform>(true))
+            if (t && t.gameObject.activeSelf && (t.name.Contains("Interactor") || t.name.Contains("Teleport") || t.name == "LineVisual" || t.name == "NearFar" || t.name.StartsWith("Poke")))
+            { t.gameObject.SetActive(false); quitados++; }
+        foreach (var l in rig.GetComponentsInChildren<LineRenderer>(true)) l.enabled = false;
+        Debug.Log("GORILA punteros de los mandos quitados: " + quitados);
+
         // manos de gorila en los mandos
         var manos = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(manosRuta));
         PrefabUtility.UnpackPrefabInstance(manos, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);

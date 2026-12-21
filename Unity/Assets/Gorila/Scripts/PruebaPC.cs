@@ -133,6 +133,29 @@ public class PruebaPC : MonoBehaviour
     {
         var mon = Monstruo; mon.velocidadCorrer = mon.velocidadCaminar = 0.01f;
         yield return new WaitForSeconds(2.2f);
+        // los brazos: quieto, andando (fotos seguidas para ver las manos subir y plantarse) y mirando abajo
+        if (System.Environment.GetCommandLineArgs().Contains("-brazos"))
+        {
+            mon.enabled = false; mon.GetComponent<UnityEngine.AI.NavMeshAgent>().enabled = false; mon.transform.position = Vector3.up * 50f;
+            if (ControlesPC.EnPausa) ControlesPC.Pausar(false);
+            float mejor = 0f;
+            for (int g = 0; g < 360; g += 30)
+            { float d = Physics.Raycast(Camera.main.transform.position, Quaternion.Euler(0, g, 0) * Vector3.forward, out var h, 60f, 1, QueryTriggerInteraction.Ignore) ? h.distance : 60f; if (d > mejor) { mejor = d; c.guinada = g; } }
+            yield return new WaitForSeconds(1f); yield return Foto("brazos_quieto");
+            { var bg = FindAnyObjectByType<BrazosGorila>(); Transform H(string n) => bg.GetComponentsInChildren<Transform>(true).FirstOrDefault(x => x.name == n);
+              var sr = bg.GetComponentsInChildren<SkinnedMeshRenderer>(true);
+              Debug.Log("PRUEBA brazos: activo=" + bg.isActiveAndEnabled + " raiz " + bg.transform.position.ToString("F2") + " escala " + bg.transform.lossyScale.ToString("F2") + " cámara " + Camera.main.transform.position.ToString("F2") + " pies " + c.transform.position.ToString("F2")
+                + " alcance " + bg.Alcance.ToString("F2") + " hombroI " + bg.Hombro(-1).ToString("F2") + " metaI " + bg.munecaI.ToString("F2") + " manoI " + H("Mano.L")?.position.ToString("F2") + " codoI " + H("Antebrazo.L")?.position.ToString("F2")
+                + " torso " + H("Torso")?.position.ToString("F2") + " mallas " + string.Join(",", sr.Select(r => r.name + " " + r.enabled + " " + r.bounds.center.ToString("F1") + "/" + r.bounds.size.ToString("F1"))) + " capa " + bg.gameObject.layer + " máscara " + Camera.main.cullingMask); }
+            c.cabeceo = 55f; yield return new WaitForSeconds(0.5f); yield return Foto("brazos_quieto_abajo"); c.cabeceo = 0f;
+            e.mover = Vector2.up; yield return new WaitForSeconds(0.6f);
+            for (int i = 0; i < 6; i++) { yield return Foto("brazos_andar_" + i); yield return new WaitForSeconds(0.09f); }
+            c.cabeceo = 50f; for (int i = 0; i < 4; i++) { yield return Foto("brazos_andar_abajo_" + i); yield return new WaitForSeconds(0.12f); }
+            c.cabeceo = 0f; e.correr = true; yield return new WaitForSeconds(0.6f);
+            for (int i = 0; i < 3; i++) { yield return Foto("brazos_correr_" + i); yield return new WaitForSeconds(0.08f); }
+            e.mover = Vector2.zero; e.correr = false; yield return new WaitForSeconds(0.3f);
+            Application.Quit(); yield break;
+        }
         // el laberinto: inicio, objetos, monedas, trampas y pasillos
         if (System.Environment.GetCommandLineArgs().Contains("-laberinto"))
         {

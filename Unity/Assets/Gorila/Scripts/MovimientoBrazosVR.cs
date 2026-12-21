@@ -31,6 +31,10 @@ public class MovimientoBrazosVR : MonoBehaviour
     public float velocidadMinima = 0.4f;
     [Tooltip("Fotogramas que se promedian para la velocidad de la mano")]
     public int muestrasVelocidad = 5;
+    [Tooltip("Brazos de gorila: la mano llega este tanto más lejos del hombro que la tuya (para apoyarla en el suelo sin agacharte del todo)")]
+    public float extensionBrazos = 1.25f;
+
+    BrazosGorila brazos;
 
     Rigidbody cuerpo;
     Mano izquierda, derecha;
@@ -38,6 +42,7 @@ public class MovimientoBrazosVR : MonoBehaviour
     class Mano
     {
         public Transform mando;
+        public float lado;
         public bool apoyada;
         public Vector3 normal = Vector3.up;   // normal de la superficie donde se apoyó
         public float separacion;               // cuánto se ha alejado de la superficie
@@ -74,8 +79,43 @@ public class MovimientoBrazosVR : MonoBehaviour
         cuerpo.interpolation = RigidbodyInterpolation.Interpolate;
         cuerpo.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
         cuerpo.constraints = RigidbodyConstraints.FreezeRotation;
-        izquierda = new Mano(mandoIzquierdo, muestrasVelocidad);
-        derecha = new Mano(mandoDerecho, muestrasVelocidad);
+        izquierda = new Mano(mandoIzquierdo, muestrasVelocidad) { lado = -1f };
+        derecha = new Mano(mandoDerecho, muestrasVelocidad) { lado = 1f };
+    }
+
+    void Start()
+    {
+        // el gorila entero, con hombros y brazos; las manos sueltas de los mandos se esconden
+        var cuerpo = transform.Find("CuerpoGorila");
+        if (cuerpo && cabeza)
+        {
+            cuerpo.gameObject.SetActive(true); brazos = cuerpo.GetComponent<BrazosGorila>(); brazos.enabled = true; brazos.vr = true; brazos.Preparar(cabeza);
+            foreach (var m in new[] { mandoIzquierdo, mandoDerecho })
+                if (m) foreach (var r in m.GetComponentsInChildren<Renderer>(true)) if (r.name.StartsWith("Mano_")) r.enabled = false;
+        }
+        foreach (var m in new[] { izquierda, derecha }) m.ultimaPosicion = Punto(m);
+    }
+
+    /// Dónde está tu hombro de verdad, calculado desde la cabeza.
+    Vector3 HombroDe(Mano m)
+    {
+        Vector3 f = cabeza.forward; f.y = 0f; f = f.sqrMagnitude > 0.01f ? f.normalized : Vector3.forward;
+        return cabeza.position + Vector3.down * 0.25f - f * 0.08f + Vector3.Cross(Vector3.up, f) * m.lado * 0.18f;
+    }
+
+    /// Dónde está la mano del gorila: en la dirección de tu mano, pero con el brazo más largo.
+    Vector3 Punto(Mano m)
+    {
+        if (!m.mando) return m.ultimaPosicion;
+        if (!cabeza || extensionBrazos <= 1.001f) return m.mando.position;
+        Vector3 h = HombroDe(m);
+        return h + (m.mando.position - h) * extensionBrazos;
+    }
+
+    void LateUpdate()
+    {
+        if (!brazos) return;
+        brazos.munecaI = Punto(izquierda); brazos.munecaD = Punto(derecha);
     }
 
     /// Lleva al jugador a otro sitio sin que las manos noten el salto (si no, lo lanzarían de vuelta).
@@ -89,7 +129,7 @@ public class MovimientoBrazosVR : MonoBehaviour
         {
             m.apoyada = false; m.separacion = 0f;
             System.Array.Clear(m.historial, 0, m.historial.Length);
-            m.ultimaPosicion = m.mando ? m.mando.position : m.ultimaPosicion + salto;
+            m.ultimaPosicion = m.mando ? Punto(m) : m.ultimaPosicion + salto;
         }
     }
 
@@ -111,7 +151,7 @@ public class MovimientoBrazosVR : MonoBehaviour
         foreach (var m in new[] { izquierda, derecha })
         {
             if (m.mando == null) continue;
-            Vector3 pos = m.mando.position;
+            Vector3 pos = Punto(m);
             Vector3 rel = pos - m.ultimaPosicion;                     // lo que movió la mano el jugador
             m.historial[m.indice] = rel / Time.fixedDeltaTime;
             m.indice = (m.indice + 1) % m.historial.Length;
@@ -148,8 +188,8 @@ public class MovimientoBrazosVR : MonoBehaviour
         cuerpo.useGravity = apoyadas == 0;
 
         // los mandos son hijos del cuerpo: se mueven con él este paso
-        if (izquierda.mando) izquierda.ultimaPosicion = izquierda.mando.position + desplazamiento;
-        if (derecha.mando) derecha.ultimaPosicion = derecha.mando.position + desplazamiento;
+        if (izquierda.mando) izquierda.ultimaPosicion = Punto(izquierda) + desplazamiento;
+        if (derecha.mando) derecha.ultimaPosicion = Punto(derecha) + desplazamiento;
     }
 
     void Soltar(Mano m)
@@ -163,7 +203,7 @@ public class MovimientoBrazosVR : MonoBehaviour
     void OnDrawGizmosSelected()
     {
         Gizmos.color = Color.green;
-        if (mandoIzquierdo) Gizmos.DrawWireSphere(mandoIzquierdo.position, radioMano);
-        if (mandoDerecho) Gizmos.DrawWireSphere(mandoDerecho.position, radioMano);
+        if (izquierda != null && mandoIzquierdo) Gizmos.DrawWireSphere(Punto(izquierda), radioMano);
+        if (derecha != null && mandoDerecho) Gizmos.DrawWireSphere(Punto(derecha), radioMano);
     }
 }

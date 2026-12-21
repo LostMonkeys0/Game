@@ -48,9 +48,10 @@ Qué trae:
 - 60 monedas escondidas por todo el mapa: 10 en el búnker, 30 en el laberinto y 20 en las minas.
 - Láseres y pinchos que quitan vida. Al quedarte sin vida vuelves al principio del laberinto; los botiquines curan.
 - 267 objetos que el monstruo rompe si se atora (vuelven a aparecer a los 5 minutos).
+- Cuerpo de gorila con hombros y brazos largos. En las gafas andas apoyando las manos en el suelo y empujando; en PC el gorila anda a cuatro patas solo. Sin el rayo rojo de los mandos.
 
 Pendiente:
 
 - Las monedas y las pilas solo se cuentan: todavía no hacen nada.
-- Probar el APK en las gafas (manos, trampas, barra de vida, monedas y fluidez con el laberinto grande).
+- Probar el APK en las gafas (andar con las manos, brazos pegados al cuerpo, trampas, barra de vida, monedas y fluidez con el laberinto grande).
 - Antes de publicar el juego: comprobar los derechos de los sonidos grabados.

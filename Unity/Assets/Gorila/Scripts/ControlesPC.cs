@@ -27,6 +27,9 @@ public class ControlesPC : MonoBehaviour
     public bool EnEscalera { get; private set; }
     readonly List<BoxCollider> escaleras = new List<BoxCollider>();
     Transform manoI, manoD;
+    BrazosGorila brazos;
+    readonly Vector3[] apoyo = new Vector3[2], desde = new Vector3[2];
+    readonly bool[] apoyada = new bool[2];
     Quaternion giroI, giroD;
     float vy, fase;
     float tSuelo = -1f, tPulsado = -1f;     // el salto vale un momento después de salir de un borde o pulsado justo antes de aterrizar
@@ -69,6 +72,14 @@ public class ControlesPC : MonoBehaviour
         if (mov.mandoDerecho) mov.mandoDerecho.gameObject.SetActive(false);
         foreach (var t in GetComponentsInChildren<Transform>(true))
             if (t.name.Contains("Vignette")) t.gameObject.SetActive(false);
+        // el gorila entero, con hombros y brazos: sustituye a las dos manos sueltas
+        var cuerpo = transform.Find("CuerpoGorila");
+        if (cuerpo)
+        {
+            cuerpo.gameObject.SetActive(true); brazos = cuerpo.GetComponent<BrazosGorila>(); brazos.enabled = true; brazos.Preparar(camara);
+            if (manoI) manoI.gameObject.SetActive(false);
+            if (manoD) manoD.gameObject.SetActive(false);
+        }
 
         // el cuerpo: cápsula que anda y sube escalones; la esfera de VR queda solo para activar la salida
         var rb = GetComponent<Rigidbody>();
@@ -234,9 +245,68 @@ public class ControlesPC : MonoBehaviour
                 Sonidos.Reproducir(Sonidos.Palmada, pos, sigilo ? 0.08f : Mathf.Clamp(v * 0.1f, 0.2f, 0.6f), Random.Range(0.92f, 1.08f), 10f);
             }
         }
+        if (brazos) { Andar(dt, v, trepa); return; }
         float s = Mathf.Sin(fase), fuerza = mueve ? (trepa ? 1.3f : sigilo ? 0.5f : 1f) : 0.15f;
         PonerMano(manoI, giroI, -1f, s * fuerza, trepa, dt);
         PonerMano(manoD, giroD, 1f, -s * fuerza, trepa, dt);
+    }
+
+    // A cuatro patas: cada mano se planta en el suelo por delante, el cuerpo pasa por encima y, cuando le toca,
+    // se levanta, sube hasta verse delante de ti y baja a plantarse otra vez más adelante.
+    void Andar(float dt, float v, bool trepa)
+    {
+        Vector3 fw = transform.forward, der = transform.right;
+        bool suelo = cc.isGrounded && !trepa;
+        float paso = Mathf.Lerp(0.55f, 1.25f, Mathf.InverseLerp(0f, CORRER, v));      // cuánto por delante se planta
+        for (int i = 0; i < 2; i++)
+        {
+            float lado = i == 0 ? -1f : 1f;
+            Vector3 hombro = brazos.Hombro(lado);
+            if (!suelo)
+            {
+                // en el aire o trepando: las manos por delante, como agarrándose
+                float sb = Mathf.Sin(fase + i * Mathf.PI);
+                Vector3 local = trepa ? new Vector3(lado * 0.35f, -0.15f + sb * 0.22f, 0.65f) : new Vector3(lado * 0.42f, -0.45f, 0.7f);
+                Mover(i, camara.TransformPoint(local), dt, 12f); apoyada[i] = false; continue;
+            }
+            Vector3 nuevo = Suelo(transform.position + fw * paso + der * lado * 0.38f, hombro.y);
+            float u = Mathf.Repeat(fase + i * Mathf.PI, 2f * Mathf.PI);
+            bool muevePaso = v > 0.2f && u >= Mathf.PI;
+            if (!apoyada[i] || Vector3.Distance(hombro, apoyo[i]) > brazos.Alcance * 1.15f) { apoyo[i] = desde[i] = nuevo; apoyada[i] = true; }
+            if (muevePaso)
+            {
+                float k = (u - Mathf.PI) / Mathf.PI;               // 0 al despegar, 1 al plantar
+                if (k < 0.08f) desde[i] = apoyo[i];
+                // sube hasta delante de los ojos y baja a plantarse
+                Vector3 alto = Vector3.Lerp(desde[i], nuevo, 0.6f); alto.y = hombro.y - 0.05f; alto += der * lado * 0.05f;
+                float a = 1f - k;
+                Vector3 p = a * a * desde[i] + 2f * a * k * alto + k * k * nuevo;
+                brazosMeta[i] = p + Vector3.up * 0.22f;
+                if (k > 0.92f) apoyo[i] = nuevo;
+            }
+            else
+            {
+                // quieto: si al girar la mano se queda atrás o lejos de su sitio, se vuelve a apoyar delante
+                Vector3 sitio = Suelo(transform.position + fw * 0.55f + der * lado * 0.38f, hombro.y);
+                if (Vector3.Distance(apoyo[i], sitio) > 0.45f) apoyo[i] = sitio;
+                brazosMeta[i] = apoyo[i] + Vector3.up * 0.22f;
+            }
+            Mover(i, brazosMeta[i], dt, 30f);
+        }
+        brazos.inclinacion = Mathf.MoveTowards(brazos.inclinacion, suelo ? Mathf.Lerp(8f, 22f, Mathf.InverseLerp(0f, CORRER, v)) : 4f, 40f * dt);
+    }
+
+    readonly Vector3[] brazosMeta = new Vector3[2];
+
+    void Mover(int i, Vector3 p, float dt, float rapidez)
+    {
+        float k = 1f - Mathf.Exp(-rapidez * dt);
+        if (i == 0) brazos.munecaI = Vector3.Lerp(brazos.munecaI, p, k); else brazos.munecaD = Vector3.Lerp(brazos.munecaD, p, k);
+    }
+
+    static Vector3 Suelo(Vector3 p, float alto)
+    {
+        return Physics.Raycast(new Vector3(p.x, alto, p.z), Vector3.down, out var h, alto - p.y + 1.5f, ~(1 << 2), QueryTriggerInteraction.Ignore) ? h.point : p;
     }
 
     static void PonerMano(Transform mano, Quaternion giro, float lado, float s, bool trepa, float dt)
