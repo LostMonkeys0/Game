@@ -50,6 +50,8 @@ Qué trae:
 - 267 objetos que el monstruo rompe si se atora (vuelven a aparecer a los 5 minutos).
 - En las gafas andas apoyando las manos en el suelo y empujando. El suelo del juego queda a la altura de tu cadera (se mide solo al empezar), así no tienes que agacharte. Solo se ven las manos de gorila: sin el modelo del mando ni el rayo rojo.
 - En PC el gorila anda a cuatro patas, con hombros y brazos que apoyan las manos en el suelo.
+- Las paredes ya no se atraviesan: el cuerpo choca y resbala por ellas, y si te metes en una andando por tu habitación te saca.
+- Calidad BAJA, MEDIA o ALTA al empezar (en las gafas, tres botones que tocas con la mano; en PC, abajo en la pantalla de inicio o teclas 1, 2, 3). Si no va fluido, elige una más baja. Se guarda para la próxima vez.
 
 Pendiente:
 

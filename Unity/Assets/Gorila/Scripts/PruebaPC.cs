@@ -134,6 +134,14 @@ public class PruebaPC : MonoBehaviour
         var mon = Monstruo; mon.velocidadCorrer = mon.velocidadCaminar = 0.01f;
         yield return new WaitForSeconds(2.2f);
         // los brazos: quieto, andando (fotos seguidas para ver las manos subir y plantarse) y mirando abajo
+        if (System.Environment.GetCommandLineArgs().Contains("-menu"))
+        {
+            // pantalla de inicio con los botones de calidad, y cómo se ve en cada calidad
+            ControlesPC.Pausar(true); yield return new WaitForSecondsRealtime(0.5f); yield return Foto("menu_inicio"); MenuCalidad.Poner(1); yield return new WaitForSecondsRealtime(0.3f); yield return Foto("menu_media");
+            ControlesPC.Pausar(false);
+            for (int i = 0; i < 3; i++) { MenuCalidad.Poner(i); yield return new WaitForSeconds(1f); yield return Foto("calidad_" + MenuCalidad.NOMBRES[i]); Debug.Log("PRUEBA calidad " + MenuCalidad.NOMBRES[i] + " fps " + (1f / Time.smoothDeltaTime).ToString("F0")); }
+            Application.Quit(); yield break;
+        }
         if (System.Environment.GetCommandLineArgs().Contains("-brazos"))
         {
             mon.enabled = false; mon.GetComponent<UnityEngine.AI.NavMeshAgent>().enabled = false; mon.transform.position = Vector3.up * 50f;

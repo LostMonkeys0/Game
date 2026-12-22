@@ -48,6 +48,8 @@ public class MovimientoBrazosVR : MonoBehaviour
 
     Rigidbody cuerpo;
     Mano izquierda, derecha;
+    SphereCollider pies, cabezaCol;
+    const float PIEL = 0.02f;
 
     class Mano
     {
@@ -93,8 +95,67 @@ public class MovimientoBrazosVR : MonoBehaviour
         derecha = new Mano(mandoDerecho, muestrasVelocidad) { lado = 1f };
     }
 
+    /// Pone las esferas de choque debajo y en la cabeza, estés donde estés de tu habitación.
+    void SeguirCabeza()
+    {
+        if (!cabeza) return;
+        Vector3 c = transform.InverseTransformPoint(cabeza.position);
+        if (pies) pies.center = new Vector3(c.x, pies.radius, c.z);
+        if (cabezaCol) cabezaCol.center = new Vector3(c.x, Mathf.Max(c.y, (pies ? pies.radius * 2f : 0.5f) + 0.05f), c.z);
+    }
+
+    /// Mueve el cuerpo sin atravesar nada: si choca, se para en la pared y resbala a lo largo de ella.
+    Vector3 MoverSinAtravesar(Vector3 d)
+    {
+        Vector3 hecho = Vector3.zero, p = cuerpo.position;
+        for (int i = 0; i < 3 && d.sqrMagnitude > 1e-8f; i++)
+        {
+            float largo = d.magnitude; Vector3 dir = d / largo;
+            cuerpo.position = p + hecho;                                  // SweepTest mira desde aquí
+            if (cuerpo.SweepTest(dir, out var golpe, largo + PIEL, QueryTriggerInteraction.Ignore) && ((1 << golpe.collider.gameObject.layer) & capasSuelo) != 0)
+            {
+                float va = Mathf.Max(0f, golpe.distance - PIEL);
+                hecho += dir * va;
+                d = Vector3.ProjectOnPlane(d - dir * va, golpe.normal);  // lo que falta, a lo largo de la pared
+            }
+            else { hecho += d; d = Vector3.zero; }
+        }
+        cuerpo.position = p;
+        return hecho;
+    }
+
+    /// Si la cabeza o los pies han quedado dentro de una pared (por andar en la habitación o un empujón), sácalos.
+    void SacarDeParedes()
+    {
+        Vector3 total = Vector3.zero;
+        foreach (var c in new[] { pies, cabezaCol })
+        {
+            if (!c) continue;
+            Vector3 centro = transform.TransformPoint(c.center);
+            foreach (var otro in Physics.OverlapSphere(centro, c.radius, capasSuelo, QueryTriggerInteraction.Ignore))
+            {
+                if (otro.attachedRigidbody == cuerpo) continue;
+                if (Physics.ComputePenetration(c, transform.position + total, transform.rotation, otro, otro.transform.position, otro.transform.rotation, out var dir, out var dist))
+                    total += dir * dist;
+            }
+        }
+        if (total.sqrMagnitude > 1e-8f)
+        {
+            total = Vector3.ClampMagnitude(total, 0.5f);
+            cuerpo.position += total; transform.position = cuerpo.position;
+            foreach (var m in new[] { izquierda, derecha }) m.ultimaPosicion += total;
+            if (Vector3.Dot(Velocidad, total) < 0f) Velocidad = Vector3.ProjectOnPlane(Velocidad, total.normalized);
+        }
+    }
+
     void Start()
     {
+        // (en Start y no en Awake: en PC este script está apagado y no debe añadir nada)
+        // dos esferas: los pies y la cabeza. Siguen a la cabeza de verdad (si andas por la habitación, chocan igual)
+        pies = GetComponent<SphereCollider>();
+        cabezaCol = gameObject.AddComponent<SphereCollider>(); cabezaCol.radius = 0.16f;
+        SeguirCabeza();
+        MenuCalidad.CrearVR(this);
         // el gorila entero, con hombros y brazos; las manos sueltas de los mandos se esconden
         var cuerpo = transform.Find("CuerpoGorila");
         if (cuerpoConBrazos && cuerpo && cabeza)
@@ -183,6 +244,8 @@ public class MovimientoBrazosVR : MonoBehaviour
     void FixedUpdate()
     {
         AjustarAltura();
+        SeguirCabeza();
+        SacarDeParedes();
         if (reiniciarManos)
         {
             // la cámara y los mandos han bajado: que las manos no lo tomen como un empujón
@@ -227,6 +290,7 @@ public class MovimientoBrazosVR : MonoBehaviour
         {
             desplazamiento /= apoyadas;
             Velocidad = Vector3.zero;                                 // apoyado: ni gravedad ni deslizamiento
+            desplazamiento = MoverSinAtravesar(desplazamiento);
             cuerpo.MovePosition(cuerpo.position + desplazamiento);
         }
         cuerpo.useGravity = apoyadas == 0;

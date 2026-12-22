@@ -137,7 +137,12 @@ public class ControlesPC : MonoBehaviour
         {
             bool tecla = k != null && (k.wKey.wasPressedThisFrame || k.aKey.wasPressedThisFrame || k.sKey.wasPressedThisFrame || k.dKey.wasPressedThisFrame
                                     || k.upArrowKey.wasPressedThisFrame || k.spaceKey.wasPressedThisFrame || k.enterKey.wasPressedThisFrame);
-            if (tecla || (r != null && r.leftButton.wasPressedThisFrame)) Pausar(false);
+            // botones de calidad: teclas 1 2 3 o clic encima (ese clic no empieza la partida)
+            if (k != null && (k.digit1Key.wasPressedThisFrame || k.numpad1Key.wasPressedThisFrame)) MenuCalidad.Poner(0);
+            else if (k != null && (k.digit2Key.wasPressedThisFrame || k.numpad2Key.wasPressedThisFrame)) MenuCalidad.Poner(1);
+            else if (k != null && (k.digit3Key.wasPressedThisFrame || k.numpad3Key.wasPressedThisFrame)) MenuCalidad.Poner(2);
+            bool enBotones = r != null && zonaCalidad.Contains(new Vector2(r.position.ReadValue().x, Screen.height - r.position.ReadValue().y));
+            if (tecla || (r != null && r.leftButton.wasPressedThisFrame && !enBotones)) Pausar(false);
             else if (k != null && k.qKey.wasPressedThisFrame) Application.Quit();
             return;
         }
@@ -319,6 +324,9 @@ public class ControlesPC : MonoBehaviour
         mano.localRotation = Quaternion.Slerp(mano.localRotation, Quaternion.Euler(trepa ? -35f : -8f, -lado * 8f, 0f) * giro, k);
     }
 
+    static Rect zonaCalidad;
+    GUIStyle botonCalidad;
+
     void OnGUI()
     {
         float u = Screen.height / 720f;
@@ -351,6 +359,19 @@ public class ControlesPC : MonoBehaviour
             "Ladders:  W  -  Climb up          S  -  Climb down\n\n" +
             "Find the green EXIT at the bottom of the mines.\nThe monsters can hear you.\nIn the maze, run and jump over the lasers and spikes: they hurt. Medkits heal you.\n\n" +
             "Esc  -  Pause          F11  -  Full screen          Q  -  Quit (in this menu)", texto);
+        // calidad: si no va fluido, elige una más baja
+        botonCalidad ??= new GUIStyle(GUI.skin.button) { fontStyle = FontStyle.Bold };
+        botonCalidad.fontSize = Mathf.RoundToInt(20 * u);
+        float bw = 150 * u, bh = 40 * u, y0 = Screen.height - 62 * u, x0 = Screen.width * 0.5f - bw * 1.5f - 10 * u;
+        zonaCalidad = new Rect(x0 - 160 * u, y0 - 4 * u, bw * 3 + 20 * u + 160 * u, bh + 8 * u);
+        var etiqueta = new GUIStyle(texto) { alignment = TextAnchor.MiddleRight };
+        GUI.Label(new Rect(x0 - 170 * u, y0, 160 * u, bh), "<b>QUALITY</b>", etiqueta);
+        for (int i = 0; i < 3; i++)
+        {
+            GUI.backgroundColor = i == MenuCalidad.Actual ? new Color(0.3f, 0.9f, 0.4f) : Color.white;
+            if (GUI.Button(new Rect(x0 + i * (bw + 10 * u), y0, bw, bh), (i + 1) + "  " + MenuCalidad.NOMBRES[i], botonCalidad)) MenuCalidad.Poner(i);
+        }
+        GUI.backgroundColor = Color.white;
     }
 }
 #endif
