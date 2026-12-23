@@ -40,6 +40,7 @@ public class ControlesPC : MonoBehaviour
     static void Arrancar()
     {
         if (!Application.isEditor) Ventana();
+        if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-vr") >= 0) return;      // prueba del movimiento de las gafas (PruebaVR)
         Application.targetFrameRate = 72;         // como las Quest
         SceneManager.sceneLoaded += (e, m) =>
         {

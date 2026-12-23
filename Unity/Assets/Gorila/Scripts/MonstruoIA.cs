@@ -44,6 +44,9 @@ public class MonstruoIA : MonoBehaviour
     [Tooltip("Capas que tapan la vista (paredes)")]
     public LayerMask capasParedes = 1;
     public bool rugirAlEmpezar = true;
+    [Tooltip("La araña de las minas: diez patas, pasos rápidos y ligeros, siempre negra y baja para pasar bajo las vigas")]
+    public bool arana;
+    public float alturaOjos = 1.8f;
     [HideInInspector] public Vector3? destinoInicial;
 
     [Header("Estado (solo lectura)")]
@@ -124,6 +127,11 @@ public class MonstruoIA : MonoBehaviour
             case TipoMonstruo.Bruto:
                 velocidadCaminar = 1.5f; velocidadCorrer = 4.1f; rangoVision = 24f; oido = 0.6f; distanciaAtaque = 1.9f;
                 escala = 1.3f; tono = 0.72f; tinte = new Color(0.55f, 0.32f, 0.3f); break;
+        }
+        if (arana)
+        {
+            // cabe bajo las vigas (2 m) sea del tipo que sea, y no se tiñe: es negra
+            escala = t == TipoMonstruo.Chillon ? 0.9f : t == TipoMonstruo.Bruto ? 1.12f : 1f; tono *= 1.25f; tinte = Color.white;
         }
         velocidadCaminar *= dificultad; velocidadCorrer *= dificultad; rangoVision *= Mathf.Min(dificultad, 1.2f);
         transform.localScale = Vector3.one * escala;
@@ -255,7 +263,9 @@ public class MonstruoIA : MonoBehaviour
         else if (vel < 0.2f) Reproducir("Idle");
         else Reproducir(corre ? "Correr" : "Caminar");
         // la animación va al ritmo de lo que avanza (sin patinar)
-        if (animator) animator.speed = vel < 0.2f ? 1f : Mathf.Clamp(vel / (corre ? velocidadCorrer : velocidadCaminar), 0.6f, 1.5f);
+        if (animator) animator.speed = vel < 0.2f ? 1f
+            : arana ? Mathf.Clamp(vel / ((corre ? 4.8f : 2f) * escala), 0.5f, 1.8f)      // lo que avanza de verdad cada paso de la araña
+            : Mathf.Clamp(vel / (corre ? velocidadCorrer : velocidadCaminar), 0.6f, 1.5f);
 
         // gira el cuerpo poco a poco hacia donde camina (como un animal pesado, no de golpe)
         Vector3 haciaDonde = estado == Estado.Asomarse && faseAsomo >= 1 && faseAsomo <= 2 && objetivo ? Plano(objetivo.position - transform.position)
@@ -271,15 +281,15 @@ public class MonstruoIA : MonoBehaviour
         if (animator && vel > 0.3f && !pausa)
         {
             var info = animator.GetCurrentAnimatorStateInfo(0);
-            int cuarto = Mathf.FloorToInt(info.normalizedTime * 4f);
+            int cuarto = Mathf.FloorToInt(info.normalizedTime * (arana ? 5f : 4f));
             if (cuarto != ultimoCuarto)
             {
                 ultimoCuarto = cuarto;
                 bool mano = (cuarto & 1) == 0;
-                float fuerza = (tipo == TipoMonstruo.Bruto ? 1f : 0.7f) * (corre ? 1.15f : 0.85f);
+                float fuerza = (arana ? 0.55f : tipo == TipoMonstruo.Bruto ? 1f : 0.7f) * (corre ? 1.15f : 0.85f);
                 Vector3 lado = transform.right * ((cuarto & 2) == 0 ? -0.35f : 0.35f) * escala;
                 Sonidos.Reproducir(mano ? Sonidos.PasoMano : Sonidos.PasoPie, transform.position + lado + transform.forward * (mano ? 0.5f : -0.3f) * escala,
-                                   fuerza * Random.Range(0.85f, 1.05f), tono * Random.Range(0.93f, 1.07f), OIR_PASOS, hastaCero: true);
+                                   fuerza * Random.Range(0.85f, 1.05f), tono * (arana ? 1.45f : 1f) * Random.Range(0.93f, 1.07f), OIR_PASOS, hastaCero: true);
             }
         }
         else ultimoCuarto = -1;
@@ -366,7 +376,7 @@ public class MonstruoIA : MonoBehaviour
 
     bool Visible(Vector3 ojos, Vector3 pie)
     {
-        Vector3 a = pie + Vector3.up * 1.6f * escala - ojos;
+        Vector3 a = pie + Vector3.up * (alturaOjos - 0.2f) * escala - ojos;
         return !Physics.Raycast(ojos, a.normalized, a.magnitude - 0.3f, capasParedes, QueryTriggerInteraction.Ignore);
     }
 
@@ -374,7 +384,7 @@ public class MonstruoIA : MonoBehaviour
     bool PuedeVer()
     {
         if (objetivo == null) return false;
-        Vector3 ojos = transform.position + Vector3.up * 1.8f * escala;
+        Vector3 ojos = transform.position + Vector3.up * alturaOjos * escala;
         Vector3 a = objetivo.position - ojos;
         float d = a.magnitude;
         bool pegado = d < 2.2f;                                  // de muy cerca te huele/siente aunque sea ciego
@@ -538,6 +548,8 @@ public class MonstruoIA : MonoBehaviour
         if (dir.sqrMagnitude < 0.01f || Physics.Raycast(cabeza, dir, 1.1f, capasParedes, QueryTriggerInteraction.Ignore))
             dir = Plano(transform.position - cabeza).normalized;
         Vector3 pos = new Vector3(cabeza.x, transform.position.y, cabeza.z) + dir * 0.95f * escala;
+        // la araña sube o baja hasta poner la cara y la boca justo delante de la tuya
+        if (arana) pos.y = Mathf.Clamp(cabeza.y - 1.42f * escala, pos.y - 1f, pos.y + 0.5f);
         transform.SetPositionAndRotation(pos, Quaternion.LookRotation(-dir));
 
         if (animator) { animActual = "Agarrar"; animator.CrossFadeInFixedTime("Agarrar", 0.03f); }

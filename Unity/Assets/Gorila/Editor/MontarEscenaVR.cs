@@ -26,9 +26,9 @@ public static class MontarEscenaVR
         EditorBuildSettings.scenes = lista.ToArray();
     }
 
-    public static AnimatorController CrearAnimator(string monstruoRuta, string carpeta)
+    public static AnimatorController CrearAnimator(string monstruoRuta, string carpeta, string nombre = "Monstruo")
     {
-        string ctrlRuta = carpeta + "/Monstruo.controller";
+        string ctrlRuta = carpeta + "/" + nombre + ".controller";
         AssetDatabase.DeleteAsset(ctrlRuta);
         var ctrl = AnimatorController.CreateAnimatorControllerAtPath(ctrlRuta);
         var maquina = ctrl.layers[0].stateMachine;

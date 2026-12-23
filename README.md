@@ -11,6 +11,7 @@ Los personajes se hacen con scripts de Python para Blender 5.3; el juego está e
 | `UndergroundBunker_paquete/` | El paquete del mapa tal como llegó (la última versión) |
 | `crear_gorila.py` | Genera el gorila (modelo, rig, colores, versión sin piernas para el jugador) |
 | `monstruo_referencia.py` | Da al monstruo su aspecto: negro, ojos que brillan y raja con dientes de la cara a la espalda |
+| `crear_arana.py` | Genera el monstruo araña de las minas (modelo, rig, texturas y animaciones): `blender -b --python crear_arana.py -- <carpeta>` |
 | `exportar_personajes_unity.py` | Exporta el monstruo y el jugador a Unity (FBX con animaciones) |
 | `animar_hablar.py` | Cara, habla, mordida, caminar/correr |
 | `animar_etiquetas*.py`, `juntar_etiquetas.py` | Etiquetas de roles animadas |
@@ -43,12 +44,16 @@ En Unity, menú **Gorila VR**:
 
 Qué trae:
 
-- Dos monstruos de tipos distintos por nivel: uno en el laberinto y otro en las minas.
+- Dos monstruos por nivel: uno en el laberinto y, en las minas, una araña gigante de diez patas que camina, corre, te agarra y te muerde.
 - Un laberinto gigante (75 x 75 m) con 40 trampas, pilas y botiquines, y minas grandes con lava.
 - 60 monedas escondidas por todo el mapa: 10 en el búnker, 30 en el laberinto y 20 en las minas.
 - Láseres y pinchos que quitan vida. Al quedarte sin vida vuelves al principio del laberinto; los botiquines curan.
 - 267 objetos que el monstruo rompe si se atora (vuelven a aparecer a los 5 minutos).
 - En las gafas andas apoyando las manos en el suelo y empujando. El suelo del juego queda a la altura de tu cadera (se mide solo al empezar), así no tienes que agacharte. Solo se ven las manos de gorila: sin el modelo del mando ni el rayo rojo.
+- Gravedad más ligera: saltos más largos y caídas más suaves.
+- Movimiento con las manos rehecho: no bota, frena al apoyar las manos quietas y se puede empujar de las paredes. Se comprueba sin gafas con `LostMonkeys.exe -batchmode -prueba <carpeta> -vr`, que simula la cabeza y las manos.
+- Texturas de terror en paredes, suelos y minas, con suciedad grande para que no se note que se repiten.
+- Sin el logo de Unity al arrancar.
 - En PC el gorila anda a cuatro patas, con hombros y brazos que apoyan las manos en el suelo.
 - Las paredes ya no se atraviesan: el cuerpo choca y resbala por ellas, y si te metes en una andando por tu habitación te saca.
 - Calidad BAJA, MEDIA o ALTA al empezar (en las gafas, tres botones que tocas con la mano; en PC, abajo en la pantalla de inicio o teclas 1, 2, 3). Si no va fluido, elige una más baja. Se guarda para la próxima vez.

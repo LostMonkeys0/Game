@@ -21,7 +21,7 @@ public class PruebaPC : MonoBehaviour
     {
         var a = System.Environment.GetCommandLineArgs();
         int i = System.Array.IndexOf(a, "-prueba");
-        if (i < 0 || i + 1 >= a.Length) return;
+        if (i < 0 || i + 1 >= a.Length || System.Array.IndexOf(a, "-vr") >= 0) return;
         carpeta = a[i + 1]; Directory.CreateDirectory(carpeta);
         Application.runInBackground = true; AudioListener.volume = 0f;
         InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;   // la prueba puede estar detrás de otra ventana
@@ -162,6 +162,33 @@ public class PruebaPC : MonoBehaviour
             c.cabeceo = 0f; e.correr = true; yield return new WaitForSeconds(0.6f);
             for (int i = 0; i < 3; i++) { yield return Foto("brazos_correr_" + i); yield return new WaitForSeconds(0.08f); }
             e.mover = Vector2.zero; e.correr = false; yield return new WaitForSeconds(0.3f);
+            Application.Quit(); yield break;
+        }
+        // la araña de las minas: de lejos, andando, persiguiendo y atrapando
+        if (System.Environment.GetCommandLineArgs().Contains("-arana"))
+        {
+            mon.enabled = false; mon.GetComponent<UnityEngine.AI.NavMeshAgent>().enabled = false; mon.transform.position = Vector3.up * 50f;
+            if (ControlesPC.EnPausa) ControlesPC.Pausar(false);
+            var ar = DeMinas; var agA = ar.GetComponent<UnityEngine.AI.NavMeshAgent>(); var an = ar.GetComponentInChildren<Animator>();
+            var mr = ar.GetComponentInChildren<SkinnedMeshRenderer>();
+            Debug.Log("PRUEBA araña " + ar.name + " escala " + ar.transform.localScale.x + " caja " + mr.bounds.size.ToString("F2") + " animaciones " + string.Join(",", an.runtimeAnimatorController.animationClips.Select(x => x.name + " " + x.length.ToString("F2") + (x.isLooping ? "s" : ""))) + " materiales " + string.Join(",", mr.sharedMaterials.Select(m => m ? m.name + (m.GetTexture("_BaseMap") ? "+tex" : "") : "nada")) + " boca " + mr.sharedMesh.GetBlendShapeIndex("Abrir"));
+            agA.enabled = false; Vector3 pa = ar.transform.position; an.speed = 1f;
+            foreach (float dist in new[] { 3.2f, 1.7f })
+            {
+                Acercar(c, ar, dist, dist + 0.8f); Vector3 v = c.transform.position - pa; v.y = 0f; ar.transform.rotation = Quaternion.LookRotation(v);
+                foreach (var cl in new[] { "Idle", "Caminar", "Correr", "Rugir", "Lanzar" }) { an.Play(cl, 0, 0.45f); yield return new WaitForSeconds(0.15f); yield return Foto("arana_" + cl + "_" + dist.ToString("F0")); }
+                ar.transform.rotation *= Quaternion.Euler(0f, 90f, 0f); an.Play("Caminar"); yield return new WaitForSeconds(0.2f); yield return Foto("arana_lado_" + dist.ToString("F0"));
+            }
+            agA.enabled = true; dormirMinas = false; ar.enabled = true; ar.rugirAlEmpezar = false; Acercar(c, ar, 6f, 11f);
+            { Vector3 v = c.transform.position - ar.transform.position; v.y = 0f; ar.transform.rotation = Quaternion.LookRotation(v); }
+            for (int i = 0; i < 40; i++)
+            {
+                Vector3 v = ar.transform.position - c.transform.position; if (!Partida.Atrapado) c.guinada = Mathf.Atan2(v.x, v.z) * Mathf.Rad2Deg;
+                if (i % 3 == 0 || Partida.Atrapado) yield return Foto("arana_caza_" + i.ToString("00"));
+                Debug.Log("PRUEBA araña " + i + " " + ar.estado + " a " + v.magnitude.ToString("F1") + " m, cámara " + Camera.main.transform.position.ToString("F2") + " araña " + ar.transform.position.ToString("F2"));
+                if (!Partida.Atrapado) Ruido.Emitir(c.transform.position, 16f);
+                yield return new WaitForSeconds(0.12f);
+            }
             Application.Quit(); yield break;
         }
         // el laberinto: inicio, objetos, monedas, trampas y pasillos

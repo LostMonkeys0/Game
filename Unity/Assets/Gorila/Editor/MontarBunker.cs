@@ -32,7 +32,10 @@ public static class MontarBunker
         if (!AssetDatabase.IsValidFolder(mat)) AssetDatabase.CreateFolder(carpeta, "Materiales");
         mat += "/";
 
-        var prefabMonstruo = CrearPrefabMonstruo(monstruoRuta, carpeta);
+        var prefabMonstruo = CrearPrefabMonstruo(monstruoRuta, carpeta, "Monstruo");
+        // la araña de las minas (si falta el modelo, en las minas sale el monstruo de siempre)
+        string aranaRuta = MontarEscenaVR.Buscar("Arana", ".fbx");
+        var prefabArana = aranaRuta != null ? CrearPrefabMonstruo(aranaRuta, carpeta, "Arana") : null;
         AjustarGraficos();
         PonerFiltroVHS(mat);
         var perfil = PerfilImagen(mat + "Efectos_imagen.asset");
@@ -52,6 +55,7 @@ public static class MontarBunker
             return;
         }
         var escena = EditorSceneManager.GetActiveScene();
+        TexturasTerror();
 
         // 2) fuera el jugador de teclado y ratón del paquete
         var viejo = GameObject.Find("Player");
@@ -120,7 +124,7 @@ public static class MontarBunker
         nivel.jugador = rig.transform;
         nivel.puntoInicio = MontarEscenaVR.BuscarHijo(mapa.transform, "SPAWN_POINT");
         nivel.escaleraMinas = MontarEscenaVR.BuscarHijo(mapa.transform, "LADDERZONE_Mines");
-        nivel.prefabMonstruo = prefabMonstruo;
+        nivel.prefabMonstruo = prefabMonstruo; nivel.prefabArana = prefabArana;
         nivel.salida = AssetDatabase.LoadAssetAtPath<Material>(RAIZ + "/Materials/Hazard_Stripes.mat");
         nivel.perfilImagen = perfil;
         nivel.puntos = PuntosAlcanzables(mapa.transform, nivel.puntoInicio.position);
@@ -252,14 +256,14 @@ public static class MontarBunker
         Debug.Log("GORILA tapa: " + tapa.transform.position.ToString("F2") + " tamaño " + tapa.transform.localScale.ToString("F2") + " (" + n + " puntos abiertos)");
     }
 
-    static GameObject CrearPrefabMonstruo(string monstruoRuta, string carpeta)
+    static GameObject CrearPrefabMonstruo(string monstruoRuta, string carpeta, string nombre)
     {
         // siempre: el FBX puede traer animaciones con otra duración (si no, Unity sigue usando los rangos viejos)
         MontarEscenaVR.AjustarModelo(monstruoRuta, colisiones: false, animado: true);
-        MaterialesMonstruo(monstruoRuta, carpeta);
-        var ctrl = AssetDatabase.LoadAssetAtPath<AnimatorController>(carpeta + "/Monstruo.controller");
-        if (ctrl == null) ctrl = MontarEscenaVR.CrearAnimator(monstruoRuta, carpeta);
-        var raiz = new GameObject("Monstruo");
+        MaterialesMonstruo(monstruoRuta, carpeta, nombre);
+        var ctrl = AssetDatabase.LoadAssetAtPath<AnimatorController>(carpeta + "/" + nombre + ".controller");
+        if (ctrl == null) ctrl = MontarEscenaVR.CrearAnimator(monstruoRuta, carpeta, nombre);
+        var raiz = new GameObject(nombre);
         var modelo = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(monstruoRuta));
         modelo.transform.SetParent(raiz.transform, false);
         var animator = modelo.GetComponent<Animator>();
@@ -268,8 +272,14 @@ public static class MontarBunker
         animator.cullingMode = AnimatorCullingMode.CullUpdateTransforms;
         var agente = raiz.AddComponent<NavMeshAgent>();
         agente.radius = 0.45f; agente.height = 2.2f; agente.angularSpeed = 420f; agente.acceleration = 16f; agente.stoppingDistance = 0.4f;
-        raiz.AddComponent<MonstruoIA>().animator = animator;
-        var prefab = PrefabUtility.SaveAsPrefabAsset(raiz, carpeta + "/Monstruo.prefab");
+        var ia = raiz.AddComponent<MonstruoIA>(); ia.animator = animator;
+        if (nombre == "Arana")
+        {
+            ia.arana = true; ia.alturaOjos = 1.5f;
+            // que no desaparezca con las patas estiradas: la caja de la malla, con sitio para todas las posturas
+            foreach (var r in modelo.GetComponentsInChildren<SkinnedMeshRenderer>()) { var b = r.localBounds; b.Expand(b.size * 0.6f); r.localBounds = b; }
+        }
+        var prefab = PrefabUtility.SaveAsPrefabAsset(raiz, carpeta + "/" + nombre + ".prefab");
         Object.DestroyImmediate(raiz);
         return prefab;
     }
@@ -277,10 +287,10 @@ public static class MontarBunker
     /// Unity no saca las texturas que van dentro del FBX: el cuerpo quedaba blanco y las luces lo teñían.
     /// Aquí cada material del monstruo pasa a ser un material propio con su textura pixelada
     /// (Texturas_monstruo/Monstruo_pelo.png y Monstruo_pecho.png) y los ojos brillan.
-    static void MaterialesMonstruo(string fbx, string carpeta)
+    static void MaterialesMonstruo(string fbx, string carpeta, string nombre)
     {
-        string texDir = carpeta + "/Texturas_monstruo", matDir = carpeta + "/Materiales/Monstruo";
-        if (!AssetDatabase.IsValidFolder(matDir)) AssetDatabase.CreateFolder(carpeta + "/Materiales", "Monstruo");
+        string texDir = carpeta + "/Texturas_monstruo", matDir = carpeta + "/Materiales/" + nombre;
+        if (!AssetDatabase.IsValidFolder(matDir)) AssetDatabase.CreateFolder(carpeta + "/Materiales", nombre);
         Texture2D Tex(string n)
         {
             string r = texDir + "/" + n + ".png";
@@ -290,7 +300,7 @@ public static class MontarBunker
             { ti.filterMode = FilterMode.Point; ti.mipmapEnabled = false; ti.SaveAndReimport(); }
             return AssetDatabase.LoadAssetAtPath<Texture2D>(r);
         }
-        var pelo = Tex("Monstruo_pelo"); var pecho = Tex("Monstruo_pecho");
+        var pelo = Tex(nombre + "_pelo"); var pecho = Tex(nombre + "_pecho");
 
         // quitar los cambios anteriores para leer los materiales tal como vienen en el FBX
         var imp = (ModelImporter)AssetImporter.GetAtPath(fbx);
@@ -325,6 +335,54 @@ public static class MontarBunker
         AjustarGraficos(); PonerFiltroVHS(mat); PerfilImagen(mat + "Efectos_imagen.asset");
         AssetDatabase.SaveAssets();
         Debug.Log("GORILA imagen ajustada en " + mat);
+    }
+
+    /// Estilo de terror: cambia la textura de cada material del mapa por su versión sucia (Gorila/TexturasTerror),
+    /// hecha a partir de la original con suciedad, humedad, óxido, moho y sangre seca. Las originales no se tocan.
+    static void TexturasTerror()
+    {
+        int n = 0;
+        foreach (var g in AssetDatabase.FindAssets("t:Material", new[] { RAIZ + "/Materials" }))
+        {
+            var m = AssetDatabase.LoadAssetAtPath<Material>(AssetDatabase.GUIDToAssetPath(g));
+            if (!m || !m.HasProperty("_BaseMap") || !m.GetTexture("_BaseMap")) continue;
+            var t = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Gorila/TexturasTerror/" + m.GetTexture("_BaseMap").name + ".jpg");
+            if (!t) continue;
+            m.SetTexture("_BaseMap", t); if (m.HasProperty("_MainTex")) m.SetTexture("_MainTex", t);
+            EditorUtility.SetDirty(m); n++;
+        }
+        int manchas = ManchasGrandes();
+        AssetDatabase.SaveAssets();
+        Debug.Log("GORILA texturas de terror puestas: " + n + ", con manchas grandes encima: " + manchas);
+    }
+
+    /// Encima de paredes, suelos y techos va un dibujo de suciedad de 11 m (Detalle_pared / Detalle_suelo): como no mide
+    /// lo mismo que la textura de debajo, las manchas dejan de repetirse cada 2 o 3 metros.
+    static int ManchasGrandes()
+    {
+        const float METROS = 11f;
+        Texture2D Tex(string n)
+        {
+            string r = "Assets/Gorila/TexturasTerror/" + n + ".jpg"; var ti = AssetImporter.GetAtPath(r) as TextureImporter;
+            if (ti == null) return null;
+            if (ti.sRGBTexture) { ti.sRGBTexture = false; ti.SaveAndReimport(); }      // 0,5 = no cambia nada
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(r);
+        }
+        var pared = Tex("Detalle_pared"); var suelo = Tex("Detalle_suelo"); if (!pared || !suelo) return 0;
+        var datos = System.IO.File.ReadAllText(RAIZ + "/Data/materials.json"); int n = 0;
+        string[] si = { "Wall", "Floor", "Ceiling", "Tiles", "Plates", "Concrete", "Brick", "Stone", "Plaster", "Cave", "Ground", "Base" };
+        foreach (var g in AssetDatabase.FindAssets("t:Material", new[] { RAIZ + "/Materials" }))
+        {
+            var m = AssetDatabase.LoadAssetAtPath<Material>(AssetDatabase.GUIDToAssetPath(g));
+            if (!m || !m.HasProperty("_DetailAlbedoMap") || !m.GetTexture("_BaseMap") || m.name.StartsWith("Pic") || !si.Any(m.name.Contains)) continue;
+            var d = System.Text.RegularExpressions.Regex.Match(datos, "\"" + m.name + "\"\\s*:\\s*\\{[^}]*\"tile\"\\s*:\\s*([0-9.]+)[^}]*\\}");
+            if (!d.Success || System.Text.RegularExpressions.Regex.IsMatch(d.Value, "\"uvmapped\"\\s*:\\s*1")) continue;
+            float k = float.Parse(d.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) / METROS;
+            m.SetTexture("_DetailAlbedoMap", m.name.Contains("Floor") || m.name.Contains("Ground") || m.name.Contains("Plates") ? suelo : pared);
+            m.SetTextureScale("_DetailAlbedoMap", Vector2.one * k); m.SetFloat("_DetailAlbedoMapScale", 1f);
+            m.EnableKeyword("_DETAIL_MULX2"); EditorUtility.SetDirty(m); n++;
+        }
+        return n;
     }
 
     // más luces por objeto; en PC sombras suaves de las luces del techo (en las Quest no, para que vaya fluido)

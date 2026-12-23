@@ -20,6 +20,7 @@ public static class CrearEmuladorPC
         {
             MontarBunker.SoloImagen();
             PlayerSettings.bundleVersion = Partida.VERSION;
+            PlayerSettings.SplashScreen.show = false; PlayerSettings.SplashScreen.showUnityLogo = false;   // sin la pantalla "Made with Unity" al abrir
             PonerXR(xr, false);
             var r = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {

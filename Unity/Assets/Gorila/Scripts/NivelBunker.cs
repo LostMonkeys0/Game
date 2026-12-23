@@ -12,6 +12,8 @@ public class NivelBunker : MonoBehaviour
 
     public Transform mapa, jugador, puntoInicio, escaleraMinas;
     public GameObject prefabMonstruo;
+    [Tooltip("La araña: el monstruo de las minas")]
+    public GameObject prefabArana;
     [HideInInspector] public Vector3[] puntos = new Vector3[0];    // suelo al que se puede llegar (lo calcula MontarBunker)
     public Material salida;
     public UnityEngine.Rendering.VolumeProfile perfilImagen;
@@ -166,11 +168,11 @@ public class NivelBunker : MonoBehaviour
     {
         if (prefabMonstruo == null) return;
         float corte = escaleraMinas ? escaleraMinas.GetComponent<Collider>().bounds.center.y : float.MinValue;
-        Crear(abajo.FindAll(p => p.y > corte), 0, "");
-        Crear(abajo.FindAll(p => p.y <= corte), 1, "_minas");
+        Crear(abajo.FindAll(p => p.y > corte), 0, "", prefabMonstruo);
+        Crear(abajo.FindAll(p => p.y <= corte), 1, "_minas", prefabArana ? prefabArana : prefabMonstruo);
     }
 
-    void Crear(List<Vector3> lugares, int orden, string zonaNombre)
+    void Crear(List<Vector3> lugares, int orden, string zonaNombre, GameObject prefab)
     {
         if (lugares.Count == 0) return;
         // tipos distintos, que cambian en cada nivel: Acechador, Chillón, Bruto, y vuelve a empezar (el de las minas va uno por delante)
@@ -186,7 +188,7 @@ public class NivelBunker : MonoBehaviour
             foreach (var l in llegadas) d = Mathf.Min(d, Vector3.Distance(p, l));
             if (d > mejor) { mejor = d; pos = p; }
         }
-        var m = Instantiate(prefabMonstruo, pos, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f));
+        var m = Instantiate(prefab, pos, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f));
         m.name = "Monstruo_" + tipo + zonaNombre;
         m.GetComponent<MonstruoIA>().Configurar(tipo, Partida.Dificultad(Mathf.Max(1, Nivel)));
     }

@@ -60,6 +60,7 @@ public static class ConfigurarQuest
     public static void CrearAPK()
     {
         PlayerSettings.bundleVersion = Partida.VERSION;
+        PlayerSettings.SplashScreen.show = false; PlayerSettings.SplashScreen.showUnityLogo = false;   // sin la pantalla "Made with Unity" al abrir
         var escenas = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray();
         var r = BuildPipeline.BuildPlayer(new BuildPlayerOptions
         {
