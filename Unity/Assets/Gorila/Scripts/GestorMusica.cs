@@ -1,5 +1,5 @@
 // Música dinámica: ambiente inquietante siempre, y música de persecución cuando un monstruo te persigue.
-// Además, sustos aleatorios: gritos y rugidos lejanos, goteos, golpes metálicos.
+// Además, sustos aleatorios: goteos y golpes metálicos (al monstruo solo se le oye de cerca).
 using System.Collections;
 using UnityEngine;
 
@@ -77,9 +77,7 @@ public class GestorMusica : MonoBehaviour
         Vector3 dir = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f) * Vector3.forward;
         Vector3 lejos = cam.transform.position + dir * Random.Range(12f, 22f);
         float r = Random.value;
-        if (fuerte || r < 0.3f) Sonidos.Reproducir(Sonidos.Grito, lejos, 0.8f, Random.Range(0.75f, 1.2f), 60f);
-        else if (r < 0.5f) Sonidos.Reproducir(Sonidos.Rugido, lejos, 0.8f, Random.Range(0.8f, 1.05f), 60f);
-        else if (r < 0.75f) Sonidos.Reproducir(Sonidos.Goteo, cam.transform.position + dir * 2.5f, 0.6f, Random.Range(0.85f, 1.2f), 10f);
+        if (!fuerte && r < 0.5f) Sonidos.Reproducir(Sonidos.Goteo, cam.transform.position + dir * 2.5f, 0.6f, Random.Range(0.85f, 1.2f), 10f);
         else Sonidos.Reproducir(Sonidos.Golpe, lejos, 0.9f, Random.Range(0.7f, 1.1f), 60f);
     }
 }

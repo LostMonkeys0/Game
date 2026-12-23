@@ -55,15 +55,17 @@ public static class ConfigurarQuest
         Debug.Log("GORILA Paso2 listo");
     }
 
-    // Crea el APK para las Quest en Builds/LostMonkeys.apk
+    // Crea el APK para las Quest en Builds/LostMonkeys.apk (LostMonkeys_prototipo.apk mientras sea un prototipo)
     [MenuItem("Gorila VR/Crear APK para Quest")]
     public static void CrearAPK()
     {
+        PlayerSettings.bundleVersion = Partida.VERSION;
+        PlayerSettings.SplashScreen.show = false; PlayerSettings.SplashScreen.showUnityLogo = false;   // sin la pantalla "Made with Unity" al abrir
         var escenas = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray();
         var r = BuildPipeline.BuildPlayer(new BuildPlayerOptions
         {
             scenes = escenas,
-            locationPathName = "Builds/LostMonkeys.apk",
+            locationPathName = Partida.ETIQUETA != "" ? "Builds/LostMonkeys_prototipo.apk" : "Builds/LostMonkeys.apk",
             target = BuildTarget.Android,
             targetGroup = BuildTargetGroup.Android,
             options = BuildOptions.None

@@ -1,6 +1,6 @@
-// Todos los sonidos del juego, creados por código (sin archivos): rugidos, gritos, gruñidos,
-// pasos, zumbido de luces, chispas, apagón, latido, goteo, música de ambiente y de persecución.
-// Si más adelante pones archivos de audio reales, se pueden asignar en vez de estos.
+// Todos los sonidos del juego. Los del monstruo y la electricidad son grabaciones (Resources/Sonidos/*.wav):
+// rugido, grito, gruñidos, ataque, chispas y apagón. El resto se crea por código: pasos, zumbido de luces,
+// latido, goteo, música de ambiente y de persecución. Si falta un archivo, se usa el sonido creado por código.
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -11,31 +11,64 @@ public static class Sonidos
     /// Muestras de cada sonido (las usa la grabadora del video para mezclar el audio).
     public static readonly Dictionary<string, float[]> Datos = new Dictionary<string, float[]>();
 
-    public static AudioClip Rugido => Obtener("Rugido", GenRugido, 0.95f);
-    public static AudioClip Grito => Obtener("Grito", GenGrito, 0.9f);
-    public static AudioClip Grunido => Obtener("Grunido", GenGrunido, 0.8f);
+    public static AudioClip Rugido => Obtener("Rugido", () => Archivo("rugido", 0.3f) ?? GenRugido(), 0.95f);
+    public static AudioClip Grito => Obtener("Grito", () => Archivo("grito", 0.3f) ?? GenGrito(), 0.95f);
+    public static AudioClip Grunido => Variante("Grunido", v => Archivo("grunido_" + (v + 1), 0.3f) ?? GenGrunido(), 0.9f, 2);
     public static AudioClip Paso => Obtener("Paso", GenPaso, 0.9f);
     public static AudioClip PasoMano => Variante("PasoMano", GenPasoMano, 0.9f);
     public static AudioClip PasoPie => Variante("PasoPie", GenPasoPie, 0.9f);
     public static AudioClip Palmada => Variante("Palmada", GenPalmada, 0.8f);
     public static AudioClip Tic => Obtener("Tic", GenTic, 0.6f);
 
-    static AudioClip Variante(string nombre, System.Func<int, float[]> generar, float pico)
+    static AudioClip Variante(string nombre, System.Func<int, float[]> generar, float pico, int cuantas = 4)
     {
-        int v = Random.Range(0, 4);
+        int v = Random.Range(0, cuantas);
         return Obtener(nombre + v, () => generar(v), pico);
     }
     public static AudioClip Zumbido => Obtener("Zumbido", GenZumbido, 0.5f);
-    public static AudioClip Chispa => Obtener("Chispa", GenChispa, 0.7f);
-    public static AudioClip Apagon => Obtener("Apagon", GenApagon, 0.9f);
+    public static AudioClip Chispa => Variante("Chispa", v => Archivo("chispa_" + (v + 1), 0.15f) ?? GenChispa(), 0.8f, 3);
+    public static AudioClip Apagon => Obtener("Apagon", () => Archivo("apagon", 0.1f) ?? GenApagon(), 0.95f);   // se va la luz
+    public static AudioClip Bajada => Obtener("Bajada", GenApagon, 0.9f);   // al bajar por la salida
     public static AudioClip Encendido => Obtener("Encendido", GenEncendido, 0.8f);
     public static AudioClip Latido => Obtener("Latido", GenLatido, 0.9f);
     public static AudioClip Goteo => Obtener("Goteo", GenGoteo, 0.6f);
+    public static AudioClip Rotura => Obtener("Rotura", GenRotura, 0.95f);
     public static AudioClip Golpe => Obtener("Golpe", GenGolpe, 0.8f);
     public static AudioClip Ambiente => Obtener("Ambiente", GenAmbiente, 0.7f);
     public static AudioClip Persecucion => Obtener("Persecucion", GenPersecucion, 0.85f);
-    public static AudioClip Susto => Obtener("Susto", GenSusto, 1f);
+    public static AudioClip Susto => Variante("Susto", GenSusto, 1f, 2);
     public static AudioClip Pitido => Obtener("Pitido", GenPitido, 0.7f);
+
+    /// Carga una grabación de Resources/Sonidos (mono, 22050 Hz) con un poco de eco de túnel; null si no está.
+    static float[] Archivo(string nombre, float eco)
+    {
+        var c = Resources.Load<AudioClip>("Sonidos/" + nombre);
+        if (c == null || c.frequency != HZ) { Debug.LogWarning("GORILA: falta el sonido " + nombre); return null; }
+        var d = new float[c.samples * c.channels];
+        if (!c.GetData(d, 0)) { Debug.LogWarning("GORILA: no se puede leer el sonido " + nombre); return null; }
+        if (c.channels > 1)
+        {
+            var mono = new float[c.samples];
+            for (int i = 0; i < d.Length; i++) mono[i / c.channels] += d[i] / c.channels;
+            d = mono;
+        }
+        return Eco(d, eco, 0.75f, 0.9f);
+    }
+
+    /// Prepara las grabaciones al cargar el nivel, para que no haya un tirón la primera vez que suenan.
+    public static void Preparar()
+    {
+        _ = Rugido; _ = Grito;
+        for (int v = 0; v < 3; v++)
+        {
+            int n = v;
+            Obtener("Chispa" + n, () => Archivo("chispa_" + (n + 1), 0.15f) ?? GenChispa(), 0.8f);
+            if (n > 1) continue;
+            Obtener("Grunido" + n, () => Archivo("grunido_" + (n + 1), 0.3f) ?? GenGrunido(), 0.9f);
+            Obtener("Susto" + n, () => GenSusto(n), 1f);
+        }
+        _ = Apagon; _ = Bajada; _ = Rotura;
+    }
 
     static AudioClip Obtener(string nombre, System.Func<float[]> generar, float pico)
     {
@@ -62,12 +95,12 @@ public static class Sonidos
     static AudioSource[] pool;
     static int indice;
 
-    public static void Reproducir(AudioClip clip, Vector3 pos, float volumen = 1f, float tono = 1f, float alcance = 30f)
+    public static void Reproducir(AudioClip clip, Vector3 pos, float volumen = 1f, float tono = 1f, float alcance = 30f, bool hastaCero = false)
     {
         if (clip == null || Mudo) return;
         var s = Fuente();
         s.transform.position = pos;
-        s.spatialBlend = 1f; s.maxDistance = alcance;
+        s.spatialBlend = 1f; s.maxDistance = alcance; s.rolloffMode = hastaCero ? AudioRolloffMode.Linear : AudioRolloffMode.Logarithmic;
         s.clip = clip; s.volume = volumen; s.pitch = tono;
         s.Play();
         AlReproducir?.Invoke(s);
@@ -284,7 +317,7 @@ public static class Sonidos
     }
 
     // susto: golpe de orquesta disonante + chillido, a la cara
-    static float[] GenSusto()
+    static float[] GenSusto(int v)
     {
         float dur = 1.6f; var d = Nuevo(dur); var r = new System.Random(41);
         float[] notas = { 98f, 103.8f, 138.6f, 207.7f, 220f, 311f, 329.6f };
@@ -296,8 +329,9 @@ public static class Sonidos
             float golpe = Mathf.Sin(2f * Mathf.PI * 38f * t * (1f + 3f * Mathf.Exp(-t * 25f))) * Mathf.Exp(-t * 6f);
             d[i] = (float)System.Math.Tanh(s * 0.35f) * Mathf.Exp(-t * 2.2f) + golpe * 1.5f + R(r) * Mathf.Exp(-t * 18f) * 0.8f;
         }
-        var grito = GenGrito();
-        for (int i = 0; i < d.Length && i < grito.Length; i++) d[i] += grito[i] * 0.9f;
+        // encima, el ataque grabado del monstruo, más fuerte que la orquesta
+        var ataque = Archivo("ataque_" + (v + 1), 0.15f) ?? GenGrito();
+        for (int i = 0; i < d.Length && i < ataque.Length; i++) d[i] = d[i] * 0.55f + ataque[i] * 1.6f;
         return Eco(d, 0.35f, 0.78f, 1f);
     }
 
@@ -440,6 +474,8 @@ public static class Sonidos
             float baja = (Mathf.Sin(2f * Mathf.PI * fase) + 0.4f * Sierra(fase * 2f)) * Mathf.Exp(-t * 1.3f) * 0.7f;
             d[i] = golpe + baja;
         }
+        var elec = Archivo("electricidad", 0.15f);
+        if (elec != null) for (int i = 0; i < d.Length && i < elec.Length; i++) d[i] += elec[i] * 0.9f * Env(i / (float)HZ, 0f, dur, 0.3f);
         return d;
     }
 
@@ -491,6 +527,23 @@ public static class Sonidos
                 if (j >= 0) d[i] += d[j] * g * 0.5f;
             }
         return d;
+    }
+
+    // algo que se hace pedazos: golpe grave, crujidos de madera y trozos que caen
+    static float[] GenRotura()
+    {
+        float dur = 1.3f; var d = Nuevo(dur); var r = new System.Random(77);
+        var madera = new PasaBanda(850f, 1.6f); var astilla = new PasaBanda(2600f, 1.8f); float cruje = 0f;
+        for (int i = 0; i < d.Length; i++)
+        {
+            float t = i / (float)HZ;
+            if (r.NextDouble() < (t < 0.35f ? 0.004 : 0.0011)) cruje = Mathf.Exp(-t * 1.8f) * (0.5f + 0.5f * (float)r.NextDouble());
+            cruje *= 0.9965f;
+            float n = R(r);
+            d[i] = Mathf.Sin(2f * Mathf.PI * 62f * t * (1f + Mathf.Exp(-t * 30f))) * Mathf.Exp(-t * 13f) * 1.4f
+                 + madera.P(n) * (2.2f * Mathf.Exp(-t * 11f) + cruje * 2f) + astilla.P(n) * cruje * 1.6f;
+        }
+        return Eco(d, 0.3f, 0.75f, 0.8f);
     }
 
     static float[] GenGolpe()   // golpe metálico lejano con eco

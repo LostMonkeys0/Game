@@ -26,9 +26,9 @@ public static class MontarEscenaVR
         EditorBuildSettings.scenes = lista.ToArray();
     }
 
-    public static AnimatorController CrearAnimator(string monstruoRuta, string carpeta)
+    public static AnimatorController CrearAnimator(string monstruoRuta, string carpeta, string nombre = "Monstruo")
     {
-        string ctrlRuta = carpeta + "/Monstruo.controller";
+        string ctrlRuta = carpeta + "/" + nombre + ".controller";
         AssetDatabase.DeleteAsset(ctrlRuta);
         var ctrl = AnimatorController.CreateAnimatorControllerAtPath(ctrlRuta);
         var maquina = ctrl.layers[0].stateMachine;
@@ -66,6 +66,15 @@ public static class MontarEscenaVR
         mov.cabeza = cam ? cam.transform : null;
         mov.mandoIzquierdo = izq; mov.mandoDerecho = der;
         mov.capasSuelo = ~(1 << CAPA_JUGADOR);
+
+        // fuera los punteros de serie (rayo rojo, teletransporte, toque): aquí te mueves con los brazos
+        int quitados = 0;
+        foreach (var t in rig.GetComponentsInChildren<Transform>(true))
+            if (t && t.gameObject.activeSelf && (t.name.Contains("Interactor") || t.name.Contains("Teleport") || t.name == "LineVisual" || t.name == "NearFar" || t.name.StartsWith("Poke")
+                || t.name.EndsWith("Controller Visual") || t.name == "UniversalController" || t.name == "XRController"))   // y el modelo del mando: solo se ven las manos de gorila
+            { t.gameObject.SetActive(false); quitados++; }
+        foreach (var l in rig.GetComponentsInChildren<LineRenderer>(true)) l.enabled = false;
+        Debug.Log("GORILA punteros de los mandos quitados: " + quitados);
 
         // manos de gorila en los mandos
         var manos = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(manosRuta));
@@ -108,7 +117,8 @@ public static class MontarEscenaVR
         if (mano == null || mando == null) return;
         mano.SetParent(mando, false);
         mano.localPosition = Vector3.zero;
-        mano.localRotation = Quaternion.Euler(-90f, 0f, 0f);   // dedos hacia delante, antebrazo hacia ti
+        mano.localRotation = Quaternion.Euler(0f, 180f, 0f);   // en la malla los dedos miran a -Z: dedos hacia delante, antebrazo hacia ti
+        mano.localScale = Vector3.one * 0.6f;                  // tamaño de una mano de verdad (a escala 1 tapan la vista)
         foreach (var c in mano.GetComponentsInChildren<Collider>()) Object.DestroyImmediate(c);
     }
 

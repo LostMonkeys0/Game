@@ -41,6 +41,16 @@ public class LuzParpadeante : MonoBehaviour
         }
     }
 
+    // las luces lejanas se apagan poco a poco: hay más de 300 y las Quest solo admiten 32 a la vez
+    static Transform camara;
+    float Cerca()
+    {
+        if (!camara) { var c = Camera.main; if (!c) return 1f; camara = c.transform; }
+        Vector3 d = transform.position - camara.position;
+        float lejos = Application.isMobilePlatform ? 24f : 50f;
+        return Mathf.InverseLerp(lejos, lejos * 0.75f, d.magnitude);
+    }
+
     void Update()
     {
         if (muerta) objetivo = 0f;
@@ -65,7 +75,7 @@ public class LuzParpadeante : MonoBehaviour
         }
         nivel = objetivo;
         float f = nivel * Energia;
-        if (luz) { luz.intensity = intensidadBase * f; luz.enabled = f > 0.02f; }
+        if (luz) { float g = f * Cerca(); luz.intensity = intensidadBase * g; luz.enabled = g > 0.02f; }
         if (lampara)
         {
             var m = f > 0.35f ? encendida : apagada;
